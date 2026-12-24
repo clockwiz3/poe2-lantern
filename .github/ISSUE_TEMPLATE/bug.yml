@@ -1,0 +1,21 @@
+name: Bug report
+description: Something is not highlighted, highlighted wrongly, or does not start
+body:
+  - type: textarea
+    attributes:
+      label: What happened, and what did you expect?
+    validations: { required: true }
+  - type: textarea
+    attributes:
+      label: Screenshot of the Favours window
+      description: A full-size PNG (Win+PrtScn). Without it a wrong item or price is hard to reproduce.
+  - type: textarea
+    attributes:
+      label: Log
+      description: "Launcher: Log, Copy all."
+      render: text
+  - type: input
+    attributes:
+      label: Version, screen resolution and display scaling
+      placeholder: 0.1.0, 2560x1440, 100%
+    validations: { required: true }

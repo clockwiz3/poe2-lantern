@@ -1,2 +1,48 @@
-# poe2-lantern
-PoE 2 ritual overlay
+<p align="center"><img src="images/logo.svg" width="112" height="112" alt=""></p>
+<h1 align="center">Lantern</h1>
+<p align="center">A price overlay for Path of Exile 2.<br><b>English</b> · <a href="README.ru.md">Русский</a></p>
+
+![Items above the threshold are outlined, with their price](images/favours.png)
+
+The first module, **Ritual**, watches the Favours window. Items that cost more than your threshold
+get an outline and a price, and after a reroll everything updates by itself.
+
+- No hotkeys: it notices the window and every reroll on its own
+- Current prices from [poe.ninja](https://poe.ninja)
+- Never takes clicks or focus, and skips items you have already deferred
+- Lists of items to highlight always or never
+
+![Launcher](images/home.en.png)
+
+## Install
+
+You need Windows 11, or Windows 10 version 2004 and later, and the game in **windowed** or
+**borderless** mode.
+
+1. Download `Lantern-Setup` from [Releases](https://github.com/clockwiz3/poe2-lantern/releases/latest)
+   and run it. The installer is not signed, so SmartScreen may warn you: *More info → Run anyway*.
+2. Press **Download icons and start**. The overlay recognises items by their icons, about 15 MB.
+3. Open the Favours window in the game.
+
+New versions download by themselves while the game is closed and install when you quit the
+launcher from its tray icon.
+
+## Is it allowed?
+
+Lantern only looks at the screen. It does not read game memory, press keys, move the mouse or
+contact the game's servers. Grinding Gear Games does not publish a list of approved tools, so
+nobody can promise that a third-party tool is allowed. Use it at your own risk.
+
+## Good to know
+
+- Prices are poe.ninja's estimates. `~` marks the uncertain ones.
+- Items that look the same on their icons are not highlighted.
+- Built and tested on 2560×1440. Other resolutions may be less precise.
+
+Found a mistake? [Open an issue](https://github.com/clockwiz3/poe2-lantern/issues/new/choose) with
+a screenshot of the Favours window.
+
+---
+
+This product isn't affiliated with or endorsed by Grinding Gear Games in any way. Game images
+belong to Grinding Gear Games.
