@@ -160,6 +160,10 @@ Rune pictures are in `data/anchors/runes`, 36×36 pixels cut from a 1440p screen
 the name of the rune. To add one, crop the middle of its tile: the first tile starts at x = 82, the
 next ones follow every 54 pixels.
 
+Momentum and Wisdom are not cut from a screenshot. They are drawn from the rune icons of The Hidden Gaming
+Lair, scaled to 90% and laid over the tile background. Drawn the same way, the other 31 runes
+match their real pictures. Replace the two pictures when a real screenshot turns up.
+
 - **One unknown rune.** If exactly one combination fits the runes that were read, it is used.
 - **Tile frames.** `rune_frame_*.png` tell a rune without a picture from the end of the row, so a longer
   combination is never taken for a shorter one.
