@@ -52,6 +52,32 @@ nobody can promise that a third-party tool is allowed. Use it at your own risk.
 Found a mistake? [Open an issue](https://github.com/clockwiz3/poe2-lantern/issues/new/choose) with
 a screenshot of the window.
 
+## Privacy
+
+Lantern has no accounts, ads or statistics. Screenshots are read in memory and never leave your computer, and the
+log is kept only there. It connects to:
+
+- [poe.ninja](https://poe.ninja) for prices, leagues and items, and `web.poecdn.com`, Grinding Gear Games'
+  image host, for icons
+- GitHub to check for new versions and download them
+- your own address, if you set `snapshot_url` in `config.yaml`
+
+These sites see your IP address and the name of the program, as with any download. Nothing else is sent.
+
+To remove Lantern, use *Windows Settings → Apps*. Settings, icons and logs stay in `%APPDATA%\Lantern`,
+delete that folder too if you don't need them.
+
+## Code signing policy
+
+Releases are not signed yet, we plan to apply to SignPath Foundation. Once the project is accepted: free code
+signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org).
+
+- Committers and reviewers: [clockwiz3](https://github.com/clockwiz3)
+- Approvers: [clockwiz3](https://github.com/clockwiz3)
+
+Installers are built from this repository by [GitHub Actions](https://github.com/clockwiz3/poe2-lantern/actions).
+What the program sends and where: [Privacy](#privacy).
+
 ## Source code
 
 The overlay is written in Python, the launcher in TypeScript with Electron and Vue. How to build and change
