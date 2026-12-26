@@ -30,6 +30,12 @@ jobs:
       - name: No comments, officialese or authoring notes
         run: python packaging/clean.py
       - run: pip install -e ".[dev]"
+      - uses: actions/cache@v4
+        with:
+          path: data/icons
+          key: icons-v1
+      - name: Download item icons
+        run: test -f data/icons/manifest.json || python -m ritual icons
       - run: pytest -q
       - run: npm ci
         working-directory: launcher

@@ -65,7 +65,7 @@ class Pipeline(threading.Thread):
         self.runes = RuneReader() if settings.expedition else None
         self.recipes = RecipeBook.load() if settings.expedition else None
         self.find_window = find_window or find_game_window
-        self._stop = threading.Event()
+        self._stopping = threading.Event()
         self._capture_failed = False
         self.client: tuple[int, int, int, int] | None = None
         self.game_hwnd: int | None = None
@@ -73,7 +73,7 @@ class Pipeline(threading.Thread):
         self.canvas: np.ndarray | None = None
 
     def stop(self) -> None:
-        self._stop.set()
+        self._stopping.set()
 
     def _new_game_rect(self, client) -> None:
         self.client = client
@@ -110,7 +110,7 @@ class Pipeline(threading.Thread):
 
     def run(self) -> None:
         errors = 0
-        while not self._stop.is_set():
+        while not self._stopping.is_set():
             try:
                 self._loop()
             except Exception:
@@ -118,12 +118,12 @@ class Pipeline(threading.Thread):
 
                 errors += 1
                 traceback.print_exc()
-                self._stop.wait(min(5.0, 0.5 * errors))
+                self._stopping.wait(min(5.0, 0.5 * errors))
 
     def _loop(self) -> None:
         next_lookup = 0.0
         next_full = 0.0
-        while not self._stop.is_set():
+        while not self._stopping.is_set():
             now = time.perf_counter()
             if now >= next_lookup:
                 next_lookup = now + WINDOW_LOOKUP_S
@@ -136,7 +136,7 @@ class Pipeline(threading.Thread):
                 if set_target:
                     set_target(game.hwnd if game else None)
             if not self.trackers:
-                self._stop.wait(WINDOW_LOOKUP_S)
+                self._stopping.wait(WINDOW_LOOKUP_S)
                 continue
 
             opened = [t for t in self.trackers if t.is_open]
@@ -167,7 +167,7 @@ class Pipeline(threading.Thread):
             hz = self.settings.poll_open_hz if any(t.is_open for t in active) else self.settings.poll_idle_hz
             delay = 1.0 / hz - (time.perf_counter() - now)
             if delay > 0:
-                self._stop.wait(delay)
+                self._stopping.wait(delay)
 
     def _update(self, tracker: Tracker | ExpeditionTracker, full: bool, t_grab: int, t_frame: int) -> None:
         result = tracker.update(self.canvas, allow_search=full)

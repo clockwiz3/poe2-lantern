@@ -3,6 +3,8 @@
 ## 0.2.0
 
 - Prices of the uniques that the Nameless Seer offers in Moment of Zen, the dearest one is outlined
+- Expedition recognises all 33 runes, including Momentum and Wisdom
+- Rune combinations of patch 1.0.0: three Vision Rune rewards added
 
 ## 0.1.1
 
