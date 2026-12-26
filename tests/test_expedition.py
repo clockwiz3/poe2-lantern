@@ -339,6 +339,7 @@ def test_recipes_are_sound(reader):
     assert all(2 <= len(r) <= 10 for r in recipes)
     assert all(reward.count > 0 for rewards in recipes.values() for reward in rewards)
     assert set(reader.names) <= {rune for r in recipes for rune in r} | {"Adaptive"}
+    assert {r.name for r in recipes["Vision", "Protective"]} == {"Rebirth Rune", "Vision Rune"}
 
 
 def test_settings(tmp_path):
