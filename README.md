@@ -2,6 +2,12 @@
 <h1 align="center">Lantern</h1>
 <p align="center">A price overlay for Path of Exile 2.<br><b>English</b> · <a href="README.ru.md">Русский</a></p>
 
+> [!WARNING]
+> **Lantern does not follow one of Grinding Gear Games' rules, and using it can cost you your account.**
+> The [rules for developers](https://www.pathofexile.com/developer/docs) say: "Reading from the screen or clipboard may only be
+> performed once per manual key press." Lantern reads the screen all the time, without a key press.
+> Read [Is it allowed?](#is-it-allowed) before you install it.
+
 ![Items above the threshold are outlined, with their price](images/favours.png)
 
 **Ritual** watches the Favours window. Items that cost more than your threshold
@@ -39,9 +45,13 @@ launcher from its tray icon.
 
 ## Is it allowed?
 
-Lantern only looks at the screen. It does not read game memory, press keys, move the mouse or
-contact the game's servers. Grinding Gear Games does not publish a list of approved tools, so
-nobody can promise that a third-party tool is allowed. Use it at your own risk.
+No, not by the letter of the rules. Grinding Gear Games allows apps to read the screen
+[once per manual key press](https://www.pathofexile.com/developer/docs). Lantern notices the windows and rerolls
+by itself, so it reads the screen many times a second while the game runs. Accounts can be closed for breaking
+the rules. We don't know how often that happens for reading the screen.
+
+Lantern does not read game memory, press keys, move the mouse or contact the game's servers, but that does
+not make it allowed. If you use it, you risk your own account.
 
 ## Good to know
 
