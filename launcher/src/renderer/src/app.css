@@ -1,0 +1,62 @@
+:root {
+  --slot: #0b0a33;
+  --ln-rail: 100px;
+}
+
+body { margin: 0; background: var(--ln-bg); user-select: none; overflow: hidden; }
+
+.ln-header { padding-right: 140px; }
+
+.ln-app button:disabled { opacity: 0.5; cursor: default; }
+
+.ln-item img, .ln-chip img { object-fit: contain; padding: 3px; background: var(--slot); }
+
+.ln-app select.ln-field, .ln-app select.ln-field::picker(select) { appearance: base-select; }
+.ln-app select.ln-field { display: flex; align-items: center; cursor: pointer; }
+.ln-app select.ln-field::picker-icon {
+  content: '';
+  width: 7px;
+  height: 7px;
+  margin: -4px 3px 0 auto;
+  border: solid var(--ln-text-muted);
+  border-width: 0 2px 2px 0;
+  rotate: 45deg;
+}
+.ln-app select.ln-field::picker(select), .options {
+  margin-top: 4px;
+  padding: 4px;
+  border: 1px solid var(--ln-line-strong);
+  border-radius: var(--ln-radius-control);
+  background: var(--ln-raised);
+  color: var(--ln-text);
+  box-shadow: 0 10px 24px rgb(0 0 0 / 0.45);
+}
+.ln-app select.ln-field option { min-height: 34px; padding: 0 10px; border-radius: 5px; }
+.ln-app select.ln-field option:hover, .ln-app select.ln-field option:focus-visible { background: var(--ln-line); outline: none; }
+.ln-app select.ln-field option::checkmark { color: var(--ln-mint); }
+
+.ln-app input[type='number'] { appearance: textfield; }
+.ln-app input::-webkit-inner-spin-button { display: none; }
+.ln-app input:user-invalid { border-color: var(--ln-event-fail); }
+
+.spinner {
+  display: inline-block;
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--ln-line-strong);
+  border-top-color: var(--ln-mint);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin { to { rotate: 1turn; } }
+@media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 3s; } }
+
+::-webkit-scrollbar { width: 10px; }
+::-webkit-scrollbar-thumb { background: var(--ln-line); border-radius: 5px; border: 2px solid var(--ln-bg); }
+
+@media (max-width: 1120px) {
+  .ln-row:not(.ln-row--toggle) { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .ln-toolbar { gap: 10px; padding: 0 16px; }
+  .ln-filters button { padding: 0 10px; }
+}

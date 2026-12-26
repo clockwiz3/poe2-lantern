@@ -52,6 +52,16 @@ nobody can promise that a third-party tool is allowed. Use it at your own risk.
 Found a mistake? [Open an issue](https://github.com/clockwiz3/poe2-lantern/issues/new/choose) with
 a screenshot of the window.
 
+## Source code
+
+The overlay is written in Python, the launcher in TypeScript with Electron and Vue. How to build and change
+them: [CONTRIBUTING.md](CONTRIBUTING.md).
+
+The MIT License does not cover game images, which belong to Grinding
+Gear Games: everything in `data/anchors` and `tests/fixtures`, and the screenshots in `images`. They are
+here only so that the overlay can recognise the game's windows and be tested. Fonts are under the SIL
+Open Font License, its text is next to the font files.
+
 ---
 
 Lantern is released under the [MIT License](LICENSE). The libraries inside it keep their own licenses.

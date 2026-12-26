@@ -1,0 +1,207 @@
+# Development
+
+## Setup
+
+You need Windows, Python 3.11+ and Node.js 22.
+
+```powershell
+git clone https://github.com/clockwiz3/poe2-lantern
+cd poe2-lantern
+py -3.11 -m venv .venv
+.venv\Scripts\python -m pip install -e ".[dev]"
+
+cd launcher
+npm install
+npm run dev
+```
+
+`npm run dev` starts the launcher from source. It runs the overlay with the Python from `.venv`
+and keeps `config.yaml`, icons, prices and logs in the repository folder (all git-ignored).
+
+## Overlay without the launcher
+
+```powershell
+.venv\Scripts\python -m ritual icons     # item icons, once per league
+.venv\Scripts\python -m ritual           # run, with readable output in the console
+.venv\Scripts\python -m ritual --replay tests\fixtures\open_with_inventory_1440p.png
+```
+
+`--replay` reads a full-size screenshot instead of the screen, so you don't need the game.
+Set `RITUAL_REPLAY` to the same path to do it through the launcher.
+
+## Layout
+
+```
+ritual/            the overlay (Python)
+  capture/         screen capture backends: DXGI, WGC, mss
+  detect/          window anchors, item grid, icon and rune recognition
+  tracker.py       Ritual: what changed in the Favours window and what to show
+  expedition.py    Expedition: scrolling, the best reward, what to show
+  prices/          poe.ninja client and local cache
+  overlay/         transparent click-through window (PySide6)
+  config/          config.yaml
+  events.py        messages to and from the launcher
+launcher/          the launcher (Electron + Vue + TypeScript)
+  src/main/        window, tray, overlay process, files
+  src/preload/     the bridge: everything the window may call
+  src/renderer/    the Vue app; src/design/ holds the design tokens, CSS, fonts and icons
+packaging/         PyInstaller spec and the Windows smoke test
+assets/logo/       logo
+scripts/           benchmarks and demo rendering
+tests/fixtures/    real screenshots
+```
+
+The launcher starts the overlay with `--json` and reads one JSON object per line from its
+stdout. It sends `quit` or `refresh` to stdin. When stdin closes, the overlay quits, so a crashed
+launcher never leaves it behind.
+
+## Tests
+
+```powershell
+.venv\Scripts\python -m pytest      # recognition tests are skipped without icons
+cd launcher
+npm test
+npm run typecheck
+```
+
+## Latency
+
+```powershell
+.venv\Scripts\python scripts\bench_capture.py    # capture backends, with Favours open in game
+.venv\Scripts\python scripts\latency_report.py   # p50 / p95 / max from logs\latency.jsonl
+```
+
+## Installer
+
+```powershell
+.venv\Scripts\python -m pip install -e ".[build]"
+.venv\Scripts\pyinstaller --noconfirm packaging\engine.spec
+cd launcher
+npm run dist        # launcher\dist\Lantern-Setup-<version>.exe
+```
+
+CI does the same for every pull request and attaches the installer to the run.
+
+## Release
+
+1. Set the version in `launcher/package.json`, `pyproject.toml` and `ritual/__init__.py`, and add a section
+   to [CHANGELOG.md](CHANGELOG.md).
+2. In Actions open CI, choose *Run workflow* on `main` and tick *Publish a release*.
+
+CI builds the installer, checks it and creates the tag and the release with all files at once. Do not create
+releases by hand: installed launchers update from the latest release, and without `latest.yml` in it their
+update check fails.
+
+## Before a release
+
+```powershell
+python packaging\clean.py         # lists comments, officialese and authoring notes
+python packaging\clean.py --fix   # removes the comments
+```
+
+CI runs the check on every change, so a release that fails it is never published. Explanations
+belong in this file.
+
+## Why it is done this way
+
+- **Installer id.** `appId` in `electron-builder.yml` still says `ritual-overlay`. The installer finds
+  the old version by this id, so changing it would leave two programs installed.
+- **Grey comparison.** The game draws items without colour when you cannot afford them. Colour
+  matching misses those, so items left after the first pass are compared in grey.
+- **Nudges.** On other resolutions the grid lands between pixels, and thin icons such as omens lose
+  their match. Items that were close are compared again with the grid moved by 2% of a cell.
+- **Two interface sizes.** The interface scales with the height of the picture. On screens narrower
+  than 16:9 the game may add black bars, so the 16:9 size is searched too.
+- **Two still frames.** After a change the tracker waits for two equal frames, or it would read
+  items that are still fading in.
+- **Outlines and tooltips.** Items under a tooltip are remembered, but not outlined. Small
+  neighbourhoods are compared, so the mouse cursor alone does not hide an outline.
+- **Item descriptions.** The frame line of a description over an empty dark cell looks like a flask
+  picture in grey. Items appear only on a reroll, so until then a weak match is ignored in cells
+  that were empty or held another item.
+- **Item borders.** Uniques have orange ornaments in the first and last corner. They give the size of
+  an item before it is recognised, so small pictures are never searched for inside a large unknown one.
+- **New items.** When poe.ninja prices an item that has no icon yet, the overlay downloads it in the
+  background. Items that leave the list keep their icons.
+- **Own item pictures.** `data/anchors/art` holds pictures for items that poe.ninja shows with
+  the wrong one.
+- **Hidden overlay.** `WDA_EXCLUDEFROMCAPTURE` keeps the outlines out of our own capture. With
+  `show_in_screenshots` the game window alone is captured instead.
+- **Updates during play.** The launcher does not download while the game runs, because the
+  installer is large and the game is online.
+- **stdin.** The overlay quits when its stdin closes, so a crashed launcher never leaves it behind.
+
+## Rune combinations
+
+`data/recipes.json` lists `[runes, reward, count]` for one patch. After a new patch compare it with
+the [sources](#sources). The same runes may appear twice with different rewards, then the overlay
+shows a range of prices.
+
+Rune pictures are in `data/anchors/runes`, 36×36 pixels cut from a 1440p screenshot. The file name is
+the name of the rune. To add one, crop the middle of its tile: the first tile starts at x = 82, the
+next ones follow every 54 pixels.
+
+- **One unknown rune.** If exactly one combination fits the runes that were read, it is used.
+- **Tile frames.** `rune_frame_*.png` tell a rune without a picture from the end of the row, so a longer
+  combination is never taken for a shorter one.
+- **Scrolling.** Rows seen before and now give the distance the list has moved. If no row is shared, it
+  is treated as another list, but only after three such reads in a row.
+- **Tooltips.** One of the two window marks is enough to stay open. It is also enough to open the list if
+  runes are readable next to it. The list closes after three checks with neither mark.
+- **Time in the log.** For Expedition it runs from the last look at the screen without the list to the
+  first drawn price, so waiting and drawing are included.
+
+## Threads
+
+`ritual/__init__.py` limits OpenBLAS to one thread. The matrices are small, and with several threads the
+overlay waited for a free core while the game used them all.
+
+## Licenses
+
+The code is MIT, so libraries that ship with the app must allow that. GPL ones, such as PyQt6, do not fit.
+`packaging/licenses.py` collects the license texts of everything the overlay depends on for the installer.
+PySide6 is LGPL: keep its files separate, do not build the overlay with PyInstaller's `--onefile`.
+
+## How it works
+
+```mermaid
+flowchart LR
+  A[Favours window<br>closed: check a small<br>area, 10 times a second] -->|found| B[Capture only<br>the window]
+  B -->|items changed| C[Match icons<br>on the grid]
+  C --> D[Look up prices<br>in the local cache]
+  D --> E[Draw outlines]
+  E --> B
+```
+
+The overlay is a Python program (OpenCV, PySide6). The launcher is an Electron + Vue app that
+runs it as a child process. The target from reroll to highlight is under 150 ms; every update is
+logged, so you can [measure it](#latency).
+
+## config.yaml
+
+Everything on the settings screen is stored in `config.yaml`. A few options live only in the file.
+
+| Key | Meaning |
+| --- | --- |
+| `thresholds.highlight` | Outline items worth at least this: `10 chaos`, `50 ex`, `0.5 div` |
+| `show_currency` | `auto`, `div`, `ex` or `chaos` |
+| `watch`, `ignore` | Items to highlight always, or never |
+| `league` | `auto` is the current league |
+| `refresh_minutes` | How often to update prices, at least 5 |
+| `min_listings` | Prices of uniques with fewer listings get a `~` |
+| `price_source`, `snapshot_url` | `ninja`, or `snapshot` to read prices from your own JSON address |
+| `capture_backend` | `auto`, `dxgi`, `winrt`, `mss` or `window` |
+| `show_deferred` | Show prices on deferred items, without an outline and at any price |
+| `expedition.enabled`, `expedition.show_currency` | The Expedition module: on or off, and the currency of its prices |
+| `show_in_screenshots` | Make the outlines visible to screenshots and recordings. Needs `capture_backend` `auto` or `window` |
+| `poll_hz` | How often to look at the screen while the window is closed and open |
+
+## Sources
+
+Prices: [poe.ninja](https://poe.ninja). Rune combinations (patch 0.5.5):
+[The Hidden Gaming Lair](https://pathofexile2.th.gl/guides/all-runeshape-combinations) and
+[ExileDB](https://exiledb.com/tools/expedition).
+
+## Ground rules
+
+Changes that read game memory, send input to the game or contact game servers are not accepted.

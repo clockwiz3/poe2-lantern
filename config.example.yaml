@@ -1,0 +1,20 @@
+league: auto
+price_source: ninja
+snapshot_url: ""
+refresh_minutes: 30
+thresholds:
+  highlight: 10 chaos
+show_currency: auto
+watch:
+  - Omen of Light
+ignore: []
+poll_hz:
+  idle: 10
+  open: 30
+capture_backend: auto
+show_in_screenshots: false
+show_deferred: false
+min_listings: 3
+expedition:
+  enabled: true
+  show_currency: auto

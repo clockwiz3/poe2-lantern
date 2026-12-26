@@ -1,0 +1,43 @@
+:root {
+  color-scheme: dark;
+
+  --ln-bg: #111B1D;
+  --ln-gutter: #0C1416;
+  --ln-panel: #192628;
+  --ln-raised: #223235;
+  --ln-line: #2F4448;
+  --ln-line-strong: #47636A;
+  --ln-text: #E9F0EC;
+  --ln-text-soft: #C5D3D0;
+  --ln-text-muted: #9DB3B2;
+  --ln-text-dim: #819897;
+  --ln-candle: #F5B83D;
+  --ln-candle-bg: #33301F;
+  --ln-candle-bg-hover: #403C26;
+  --ln-mint: #74C7A5;
+  --ln-unique: #E6A266;
+  --ln-omen: #86CBE6;
+  --ln-event-price: #A3BCF4;
+  --ln-event-ok: #84D2A4;
+  --ln-event-fail: #FF8F80;
+  --ln-fail-bg: #33222A;
+
+  --ln-font-display: Forum, Georgia, serif;
+  --ln-font-ui: Onest, 'Segoe UI', sans-serif;
+  --ln-font-mono: 'JetBrains Mono', Consolas, monospace;
+
+  --ln-size-title: 32px;
+  --ln-size-heading: 28px;
+  --ln-size-brand: 26px;
+  --ln-size-card: 17px;
+  --ln-size-body: 15px;
+  --ln-size-log: 13.5px;
+  --ln-size-hint: 13px;
+
+  --ln-control: 40px;
+  --ln-header: 52px;
+  --ln-rail: 80px;
+  --ln-gap: 20px;
+  --ln-radius-control: 8px;
+  --ln-radius-card: 10px;
+}

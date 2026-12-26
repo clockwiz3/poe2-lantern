@@ -1,0 +1,33 @@
+# Changelog
+
+## 0.1.1
+
+- The overlay draws with PySide6 instead of PyQt6
+- Licenses of all libraries are in the `resources/licenses` folder of the app
+
+## 0.1.0
+
+First release, with two modules.
+
+**Ritual**, for the Favours window:
+
+- Outlines items in the Favours window that cost more than your threshold and shows their price
+- Notices the window and every reroll by itself, without hotkeys
+- Skips items you have already deferred, or shows only their price; keeps outlines off tooltips
+- Recognises items that are greyed out because you lack tribute
+- Lists of items to highlight always or never
+
+**Expedition**, for the Runeshape Combinations list:
+
+- Shows what every reward in the Runeshape Combinations list costs, for the whole stack
+- Outlines the most valuable reward you have seen and points to it when it is scrolled away
+- Knows rewards by their runes, so the language of the game does not matter
+- Its own page and settings in the launcher
+- Keeps the prices in place when a tooltip covers part of the list
+
+**The app:**
+
+- Prices from poe.ninja, refreshed in the background
+- Launcher with a page for each module, settings, a searchable log and a tray icon
+- English and Russian
+- Updates itself: downloads a new version while the game is closed and installs it when you quit

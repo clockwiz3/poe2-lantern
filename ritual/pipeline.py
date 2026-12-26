@@ -1,0 +1,184 @@
+from __future__ import annotations
+
+import json
+import threading
+import time
+from pathlib import Path
+from typing import Callable
+
+import numpy as np
+
+from . import console
+from .capture import Capture, GameWindow, find_game_window
+from .config import Settings
+from .detect.anchor import FavoursDetector
+from .detect.combinations import CombinationsDetector, RuneReader
+from .detect.items import ItemRecognizer
+from .expedition import ExpeditionTracker
+from .overlay.model import Highlight
+from .prices import PriceBook
+from .prices.recipes import RecipeBook
+from .tracker import Tracker
+
+FULL_SEARCH_S = 0.5
+WINDOW_LOOKUP_S = 1.0
+
+
+class LatencyLog:
+    def __init__(self, path: Path):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        self._f = path.open("a", encoding="utf-8")
+        self._lock = threading.Lock()
+
+    def write(self, record: dict) -> None:
+        with self._lock:
+            self._f.write(json.dumps(record) + "\n")
+            self._f.flush()
+
+
+class Pipeline(threading.Thread):
+    def __init__(
+        self,
+        settings: Settings,
+        capture: Capture,
+        recognizer: ItemRecognizer,
+        prices: Callable[[], PriceBook | None],
+        on_highlights: Callable[[list[Highlight], dict], None],
+        on_game_rect: Callable[[tuple[int, int, int, int] | None], None],
+        title: str = "Path of Exile 2",
+        on_report: Callable[[str, list, dict], None] | None = None,
+        find_window: Callable[[str], GameWindow | None] | None = None,
+        on_combinations: Callable[[str, list[dict], dict], None] | None = None,
+    ):
+        super().__init__(name="pipeline", daemon=True)
+        self.settings = settings
+        self.capture = capture
+        self.recognizer = recognizer
+        self.prices = prices
+        self.on_highlights = on_highlights
+        self.on_game_rect = on_game_rect
+        self.title = title
+        self.on_report = on_report
+        self.on_combinations = on_combinations
+        self.runes = RuneReader() if settings.expedition else None
+        self.recipes = RecipeBook.load() if settings.expedition else None
+        self.find_window = find_window or find_game_window
+        self._stop = threading.Event()
+        self._capture_failed = False
+        self.client: tuple[int, int, int, int] | None = None
+        self.game_hwnd: int | None = None
+        self.trackers: list[Tracker | ExpeditionTracker] = []
+        self.canvas: np.ndarray | None = None
+
+    def stop(self) -> None:
+        self._stop.set()
+
+    def _new_game_rect(self, client) -> None:
+        self.client = client
+        if client is None:
+            self.trackers = []
+            self.canvas = None
+        else:
+            w, h = client[2] - client[0], client[3] - client[1]
+            self.canvas = np.zeros((h, w, 3), np.uint8)
+            self.trackers = [Tracker(
+                FavoursDetector.for_client(w, h), self.recognizer, self.settings,
+                self.prices, clock=time.perf_counter_ns,
+            )]
+            if self.runes:
+                self.trackers.append(ExpeditionTracker(
+                    CombinationsDetector.for_client(w, h), self.runes, self.recipes, self.settings,
+                    self.prices, clock=time.perf_counter_ns,
+                ))
+        self.on_game_rect(client)
+
+    def _region(self, trackers: list, full: bool) -> tuple[int, int, int, int]:
+        left, top, right, bottom = self.client
+        regions = [t.region() for t in trackers]
+        if full or None in regions:
+            return self.client
+        x0, y0 = (max(0, min(r[i] for r in regions)) for i in (0, 1))
+        x1 = min(right - left, max(r[2] for r in regions))
+        y1 = min(bottom - top, max(r[3] for r in regions))
+        return left + x0, top + y0, left + x1, top + y1
+
+    def run(self) -> None:
+        errors = 0
+        while not self._stop.is_set():
+            try:
+                self._loop()
+            except Exception:
+                import traceback
+
+                errors += 1
+                traceback.print_exc()
+                self._stop.wait(min(5.0, 0.5 * errors))
+
+    def _loop(self) -> None:
+        next_lookup = 0.0
+        next_full = 0.0
+        while not self._stop.is_set():
+            now = time.perf_counter()
+            if now >= next_lookup:
+                next_lookup = now + WINDOW_LOOKUP_S
+                game = self.find_window(self.title)
+                client = game.client if game else None
+                self.game_hwnd = game.hwnd if game else None
+                if client != self.client:
+                    self._new_game_rect(client)
+                set_target = getattr(self.capture, "set_target", None)
+                if set_target:
+                    set_target(game.hwnd if game else None)
+            if not self.trackers:
+                self._stop.wait(WINDOW_LOOKUP_S)
+                continue
+
+            opened = [t for t in self.trackers if t.is_open]
+            active = opened or self.trackers
+            full = not opened and now >= next_full
+            if full:
+                next_full = now + FULL_SEARCH_S
+            region = self._region(active, full)
+            t_grab = time.perf_counter_ns()
+            try:
+                frame = self.capture.grab(region)
+            except Exception as exc:
+                frame = None
+                if not self._capture_failed:
+                    self._capture_failed = True
+                    console.info(f"Screen capture failed ({self.capture.name}): {exc!r}")
+            t_frame = time.perf_counter_ns()
+            if frame is not None:
+                ox, oy = region[0] - self.client[0], region[1] - self.client[1]
+                self.canvas[oy : oy + frame.shape[0], ox : ox + frame.shape[1]] = frame
+            for tracker in active:
+                waiting = tracker.is_open and (
+                    self.prices() is not tracker.book or not getattr(tracker, "settled", True))
+                if frame is not None or waiting:
+                    self._update(tracker, full, t_grab, t_frame)
+                if tracker.is_open:
+                    break
+            hz = self.settings.poll_open_hz if any(t.is_open for t in active) else self.settings.poll_idle_hz
+            delay = 1.0 / hz - (time.perf_counter() - now)
+            if delay > 0:
+                self._stop.wait(delay)
+
+    def _update(self, tracker: Tracker | ExpeditionTracker, full: bool, t_grab: int, t_frame: int) -> None:
+        result = tracker.update(self.canvas, allow_search=full)
+        tm = tracker.timings
+        expedition = isinstance(tracker, ExpeditionTracker)
+        record = {
+            "module": "expedition" if expedition else "ritual",
+            "reason": tm.reason, "items": len(result or []),
+            "t_grab": t_grab, "t_frame": t_frame,
+            "t_detected": tm.detected, "t_recognised": tm.recognised or tm.detected,
+            "overlay_changed": result is not None,
+            "t_absent": getattr(tracker, "absent_at", 0) or t_grab,
+            "score": round(tracker.loc.score, 3) if tracker.loc else None,
+        }
+        on_report = self.on_combinations if expedition else self.on_report
+        if tracker.fresh and on_report:
+            tracker.fresh = False
+            on_report(tm.reason, list(tracker.report), record)
+        if result is not None:
+            self.on_highlights(result, record)

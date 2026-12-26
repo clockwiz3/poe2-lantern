@@ -52,6 +52,15 @@ Lantern только смотрит на экран. Он не читает па
 Нашёл ошибку? [Напиши](https://github.com/clockwiz3/poe2-lantern/issues/new/choose) и приложи
 скриншот окна.
 
+## Исходный код
+
+Оверлей написан на Python, лаунчер на TypeScript с Electron и Vue. Как собрать и что где лежит:
+[CONTRIBUTING.md](CONTRIBUTING.md) (на английском).
+
+Лицензия MIT не распространяется на картинки из игры, они принадлежат Grinding Gear Games: это всё в
+`data/anchors` и `tests/fixtures` и скриншоты в `images`. Они нужны только для того,
+чтобы оверлей узнавал окна игры, и для тестов. Шрифты под SIL Open Font License, её текст лежит рядом с ними.
+
 ---
 
 Lantern распространяется по [лицензии MIT](LICENSE). У библиотек внутри него свои лицензии.

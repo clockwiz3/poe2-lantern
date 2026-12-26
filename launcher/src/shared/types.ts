@@ -1,0 +1,161 @@
+export type Phase =
+  | 'stopped'
+  | 'icons'
+  | 'starting'
+  | 'waiting'
+  | 'watching'
+  | 'open'
+  | 'error'
+
+export type Reason = 'threshold' | 'always' | 'below' | 'deferred' | 'ignored' | 'unpriced' | 'best'
+
+export interface RollItem {
+  name: string
+  div: number | null
+  label: string | null
+  highlighted: boolean
+  reason: Reason
+}
+
+export interface Roll {
+  items: RollItem[]
+  unknown: number
+  ms: number
+}
+
+export interface Combination {
+  name: string | null
+  item: string | null
+  runes: (string | null)[]
+  div: number | null
+  label: string | null
+  best: boolean
+}
+
+export interface CombinationList {
+  rows: Combination[]
+  ms: number
+}
+
+export interface Prices {
+  count: number
+  league: string
+  updated: number
+  rates: Record<string, number>
+}
+
+export interface EngineState {
+  phase: Phase
+  error: { kind: string; message: string } | null
+  game: { width: number; height: number } | null
+  prices: Prices | null
+  pricesError: string | null
+  pricesLoading: boolean
+  iconProgress: { done: number; total: number } | null
+  roll: Roll | null
+  rolls: number
+  combinations: CombinationList | null
+  combinationsOpen: boolean
+}
+
+export type RollReason = 'opened' | 'reroll' | 'change' | 'prices'
+
+export type LogEntry = { id: number; time: number } & LogData
+export type LogData =
+  | { kind: 'start'; threshold: string }
+  | { kind: 'stop' }
+  | { kind: 'ready'; icons: number }
+  | { kind: 'game'; found: boolean; width?: number; height?: number }
+  | { kind: 'prices'; cached: boolean; count: number; league: string; exalted: number }
+  | { kind: 'pricesError'; message: string }
+  | { kind: 'icons'; total: number; added: number; failed: number }
+  | ({ kind: 'roll'; reason: RollReason } & Roll)
+  | { kind: 'closed' }
+  | ({ kind: 'combinations'; reason: 'opened' | 'scroll' | 'prices' } & CombinationList)
+  | { kind: 'error'; message: string }
+  | { kind: 'text'; message: string }
+
+export type EngineEvent =
+  | { event: 'log'; text: string }
+  | { event: 'ready'; icons: number }
+  | { event: 'game'; found: boolean; width?: number; height?: number }
+  | ({ event: 'prices'; cached: boolean } & Prices)
+  | { event: 'prices_loading' }
+  | { event: 'prices_error'; message: string }
+  | ({ event: 'roll'; reason: RollReason } & Roll)
+  | { event: 'closed' }
+  | ({ event: 'combinations'; reason: 'opened' | 'scroll' | 'prices' } & CombinationList)
+  | { event: 'combinations_closed' }
+  | { event: 'icons_progress'; done: number; total: number; failed: number }
+  | { event: 'icons_done'; total: number; new: number; failed: number; league: string }
+  | { event: 'error'; kind: string; message: string }
+
+export type Unit = 'chaos' | 'ex' | 'div'
+
+export type Currency = 'auto' | 'div' | 'ex' | 'chaos'
+
+export interface OverlayConfig {
+  threshold: number
+  unit: Unit
+  league: string
+  currency: Currency
+  watch: string[]
+  ignore: string[]
+  showDeferred: boolean
+  showInScreenshots: boolean
+  refreshMinutes: number
+  expedition: boolean
+  expeditionCurrency: Currency
+}
+
+export interface Preferences {
+  language: 'ru' | 'en'
+  startOverlay: boolean
+  launchAtLogin: boolean
+  closeToTray: boolean
+}
+
+export interface IconLibrary {
+  count: number
+  league: string
+  updated: string
+}
+
+export interface CatalogItem {
+  name: string
+  div: number | null
+  icon: string | null
+  unique: boolean
+}
+
+export type UpdateState =
+  | { status: 'idle' | 'checking' | 'latest' }
+  | { status: 'available'; version: string }
+  | { status: 'downloading'; version: string; percent: number }
+  | { status: 'ready'; version: string }
+  | { status: 'error'; message: string }
+
+export interface Api {
+  getState(): Promise<EngineState>
+  onState(cb: (s: EngineState) => void): void
+  getLog(): Promise<LogEntry[]>
+  onLog(cb: (entry: LogEntry) => void): void
+  start(): Promise<void>
+  stop(): Promise<void>
+  refreshPrices(): Promise<void>
+  updateIcons(): Promise<void>
+  getConfig(): Promise<OverlayConfig>
+  saveConfig(c: OverlayConfig): Promise<void>
+  getPreferences(): Promise<Preferences>
+  savePreferences(p: Preferences): Promise<void>
+  getIconLibrary(): Promise<IconLibrary | null>
+  getCatalog(): Promise<CatalogItem[]>
+  getLeagues(): Promise<string[]>
+  getVersion(): Promise<string>
+  getUpdate(): Promise<UpdateState>
+  onUpdate(cb: (s: UpdateState) => void): void
+  checkUpdate(): Promise<void>
+  downloadUpdate(): Promise<void>
+  installUpdate(): Promise<void>
+  open(target: 'config' | 'folder' | 'github'): Promise<void>
+}

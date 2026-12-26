@@ -1,0 +1,114 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      release:
+        description: Publish a release
+        type: boolean
+        default: false
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11", cache: pip }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: launcher/package-lock.json }
+      - name: No comments, officialese or authoring notes
+        run: python packaging/clean.py
+      - run: pip install -e ".[dev]"
+      - run: pytest -q
+      - run: npm ci
+        working-directory: launcher
+      - run: npm run typecheck && npm test
+        working-directory: launcher
+
+  windows:
+    needs: test
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11", cache: pip }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: launcher/package-lock.json }
+
+      - name: Build the overlay
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          pip install -e ".[build]"
+          pyinstaller --noconfirm packaging/engine.spec
+          dist/ritual-engine/ritual-engine.exe check
+
+      - name: Build the installer
+        working-directory: launcher
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          npm ci
+          python ../packaging/licenses.py ../dist/licenses
+          npm run dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Lantern-Setup
+          path: |
+            launcher/dist/Lantern-Setup-*.exe
+            launcher/dist/Lantern-Setup-*.exe.blockmap
+            launcher/dist/latest.yml
+
+      - uses: actions/cache@v4
+        with:
+          path: data/icons
+          key: icons-v1
+      - name: Try the packaged app on a screenshot
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          Set-DisplayResolution -Width 1920 -Height 1080 -Force
+          if (!(Test-Path data/icons/manifest.json)) { python -m ritual icons }
+          python packaging/smoke_windows.py launcher/dist/win-unpacked smoke
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: smoke
+          path: |
+            smoke/desktop.png
+            smoke/data-dir/logs
+
+      - name: Try auto-update
+        timeout-minutes: 15
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          Push-Location launcher
+          npx electron-builder --win --publish never "-c.extraMetadata.version=99.0.0" "-c.directories.output=dist-next"
+          Pop-Location
+          node packaging/update_windows.mjs (Get-Item launcher/dist/Lantern-Setup-*.exe).FullName launcher/dist-next
+
+  release:
+    if: github.event_name == 'workflow_dispatch' && inputs.release && github.ref == 'refs/heads/main'
+    needs: windows
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: Lantern-Setup, path: setup }
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(jq -r .version launcher/package.json)
+          python3 packaging/release_notes.py "$version" > notes.md
+          gh release create "v$version" "setup/Lantern-Setup-$version.exe" "setup/Lantern-Setup-$version.exe.blockmap" setup/latest.yml --target "$GITHUB_SHA" --title "Lantern $version" --notes-file notes.md
