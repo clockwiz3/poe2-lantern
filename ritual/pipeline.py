@@ -14,10 +14,12 @@ from .config import Settings
 from .detect.anchor import FavoursDetector
 from .detect.combinations import CombinationsDetector, RuneReader
 from .detect.items import ItemRecognizer
+from .detect.seer import SeerDetector
 from .expedition import ExpeditionTracker
 from .overlay.model import Highlight
 from .prices import PriceBook
 from .prices.recipes import RecipeBook
+from .seer import SeerTracker
 from .tracker import Tracker
 
 FULL_SEARCH_S = 0.5
@@ -85,6 +87,10 @@ class Pipeline(threading.Thread):
                 FavoursDetector.for_client(w, h), self.recognizer, self.settings,
                 self.prices, clock=time.perf_counter_ns,
             )]
+            self.trackers.append(SeerTracker(
+                SeerDetector.for_client(w, h), self.recognizer, self.settings,
+                self.prices, clock=time.perf_counter_ns,
+            ))
             if self.runes:
                 self.trackers.append(ExpeditionTracker(
                     CombinationsDetector.for_client(w, h), self.runes, self.recipes, self.settings,
@@ -134,8 +140,8 @@ class Pipeline(threading.Thread):
                 continue
 
             opened = [t for t in self.trackers if t.is_open]
-            active = opened or self.trackers
             full = not opened and now >= next_full
+            active = opened or [t for t in self.trackers if full or not isinstance(t, SeerTracker)]
             if full:
                 next_full = now + FULL_SEARCH_S
             region = self._region(active, full)
@@ -168,7 +174,7 @@ class Pipeline(threading.Thread):
         tm = tracker.timings
         expedition = isinstance(tracker, ExpeditionTracker)
         record = {
-            "module": "expedition" if expedition else "ritual",
+            "module": "expedition" if expedition else "seer" if isinstance(tracker, SeerTracker) else "ritual",
             "reason": tm.reason, "items": len(result or []),
             "t_grab": t_grab, "t_frame": t_frame,
             "t_detected": tm.detected, "t_recognised": tm.recognised or tm.detected,
@@ -177,6 +183,8 @@ class Pipeline(threading.Thread):
             "score": round(tracker.loc.score, 3) if tracker.loc else None,
         }
         on_report = self.on_combinations if expedition else self.on_report
+        if isinstance(tracker, SeerTracker):
+            on_report = None
         if tracker.fresh and on_report:
             tracker.fresh = False
             on_report(tm.reason, list(tracker.report), record)

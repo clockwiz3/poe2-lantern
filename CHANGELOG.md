@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.0
+
+- Prices of the uniques that the Nameless Seer offers in Moment of Zen, the dearest one is outlined
+
 ## 0.1.1
 
 - The overlay draws with PySide6 instead of PyQt6
