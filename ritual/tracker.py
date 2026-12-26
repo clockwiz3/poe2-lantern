@@ -154,6 +154,27 @@ class Tracker:
     def _in_sight(self, frame: np.ndarray, loc: FavoursLocation, h: _Held) -> bool:
         return self.recognizer.in_sight(h.look, self.recognizer.look(frame, loc, h.det))
 
+    def _is_deferred(self, frame: np.ndarray, loc: FavoursLocation, d: Detection) -> bool:
+        return self.recognizer.is_deferred(frame, loc, d)
+
+    def _value(self, d: Detection, book: PriceBook | None, is_deferred: bool) -> tuple[str, str] | None:
+        if d.entry is None or book is None or (is_deferred and not self.settings.show_deferred):
+            return None
+        v = value_item(d.entry.names, book, self.settings, any_price=is_deferred)
+        return (v.label, v.name) if v else None
+
+    def _highlight(self, loc: FavoursLocation, d: Detection, book: PriceBook | None,
+                   is_deferred: bool = False) -> Highlight | None:
+        value = self._value(d, book, is_deferred)
+        if value is None:
+            return None
+        x0, y0, _, _ = loc.cell_rect(d.col, d.row)
+        _, _, x1, y1 = loc.cell_rect(d.col + d.w - 1, d.row + d.h - 1)
+        return Highlight((x0, y0, x1, y1), *value, price_only=is_deferred)
+
+    def _ranked(self, held: list[_Held]) -> list[_Held]:
+        return held
+
     def _recognise(self, frame, loc, sig, reset: bool, reason: str):
         self.counter_sig = self._counter_sig(frame, loc)
         self.seen_sig = sig
@@ -190,23 +211,19 @@ class Tracker:
         for d in detections:
             if d.entry is None:
                 if reset:
-                    new.append(_Held(d, None, (f"? ({d.w}x{d.h} at {d.col},{d.row})", None, False)))
+                    item = _Held(d, self._highlight(loc, d, book), (f"? ({d.w}x{d.h} at {d.col},{d.row})", None, False))
+                    if item.highlight:
+                        item.look = self.recognizer.look(frame, loc, d)
+                    new.append(item)
                 continue
             claimed |= cells(d)
             name = d.entry.names[0]
             price = book.get(name) if book else None
             div = price.div if price else None
             stays_deferred = (d.col, d.row, d.entry) in deferred and d.score < CLEAR_SCORE
-            is_deferred = stays_deferred or self.recognizer.is_deferred(frame, loc, d)
-            v = None
-            if book and (self.settings.show_deferred or not is_deferred):
-                v = value_item(d.entry.names, book, self.settings, any_price=is_deferred)
-            highlight = None
-            if v is not None:
-                x0, y0, _, _ = loc.cell_rect(d.col, d.row)
-                _, _, x1, y1 = loc.cell_rect(d.col + d.w - 1, d.row + d.h - 1)
-                highlight = Highlight((x0, y0, x1, y1), v.label, v.name, price_only=is_deferred)
-            row = (f"{name} (deferred)", div, False) if is_deferred else (name, div, v is not None)
+            is_deferred = stays_deferred or self._is_deferred(frame, loc, d)
+            highlight = self._highlight(loc, d, book, is_deferred)
+            row = (f"{name} (deferred)", div, False) if is_deferred else (name, div, highlight is not None)
             item = _Held(d, highlight, row)
             if highlight:
                 item.look = self.recognizer.look(frame, loc, d)
@@ -225,7 +242,7 @@ class Tracker:
                         h.covered = not self._in_sight(frame, loc, h)
                     new.append(h)
         new.sort(key=lambda h: (h.det.col, h.det.row))
-        self.held = new
+        self.held = self._ranked(new)
         report = [h.row for h in new]
         self.fresh = self.fresh or reset or report != self.report
         self.report = report

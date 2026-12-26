@@ -36,6 +36,7 @@ ritual/            the overlay (Python)
   capture/         screen capture backends: DXGI, WGC, mss
   detect/          window anchors, item grid, icon and rune recognition
   tracker.py       Ritual: what changed in the Favours window and what to show
+  seer.py          Nameless Seer: prices of the uniques on offer
   expedition.py    Expedition: scrolling, the best reward, what to show
   prices/          poe.ninja client and local cache
   overlay/         transparent click-through window (PySide6)
@@ -130,6 +131,19 @@ belong in this file.
 - **Updates during play.** The launcher does not download while the game runs, because the
   installer is large and the game is online.
 - **stdin.** The overlay quits when its stdin closes, so a crashed launcher never leaves it behind.
+
+## Nameless Seer
+
+The Seer uses the same window as ordinary shops. Prices appear only when more than half of the filled
+cells have the orange corners of uniques, so other shops stay clean.
+
+- **Every price is shown**, whatever the threshold, because only one item can be taken. The dearest one is
+  outlined, `?` marks a unique that was not recognised.
+- **Search.** The window is looked for only when the whole screen is captured, twice a second. Between
+  those checks nothing extra is captured.
+- **Tooltips.** Either of the two window marks is enough to stay open.
+- **Launcher.** The offer is not sent there, so it does not replace the last roll. The latency log has it
+  as `seer`.
 
 ## Rune combinations
 

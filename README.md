@@ -20,6 +20,8 @@ get an outline and a price, and after a reroll everything updates by itself.
 - Rewards are recognised by their runes, so the game can be in any language
 - Random items, skill gems and uniques "of a type" are marked "no price"
 
+**Nameless Seer** in Moment of Zen: every unique on offer gets its price, and the dearest one is outlined.
+
 ![Launcher](images/home.en.png)
 
 ## Install
