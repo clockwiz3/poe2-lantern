@@ -59,11 +59,16 @@ launcher never leaves it behind.
 ## Tests
 
 ```powershell
-.venv\Scripts\python -m pytest      # recognition tests are skipped without icons
+.venv\Scripts\python -m ritual icons     # recognition tests are skipped without icons
+.venv\Scripts\python -m pytest
 cd launcher
 npm test
 npm run typecheck
 ```
+
+In CI the tests fail if the icons are missing, so recognition is never skipped there. The icons are
+downloaded in the job and cached, because game art does not belong in the repository. To take a fresh
+set, change the `icons-v1` cache key in `ci.yml`.
 
 ## Latency
 
@@ -155,6 +160,10 @@ Rune pictures are in `data/anchors/runes`, 36×36 pixels cut from a 1440p screen
 the name of the rune. To add one, crop the middle of its tile: the first tile starts at x = 82, the
 next ones follow every 54 pixels.
 
+Momentum and Wisdom are not cut from a screenshot. They are drawn from the rune icons of The Hidden Gaming
+Lair, scaled to 90% and laid over the tile background. Drawn the same way, the other 31 runes
+match their real pictures. Replace the two pictures when a real screenshot turns up.
+
 - **One unknown rune.** If exactly one combination fits the runes that were read, it is used.
 - **Tile frames.** `rune_frame_*.png` tell a rune without a picture from the end of the row, so a longer
   combination is never taken for a shorter one.
@@ -212,7 +221,7 @@ Everything on the settings screen is stored in `config.yaml`. A few options live
 
 ## Sources
 
-Prices: [poe.ninja](https://poe.ninja). Rune combinations (patch 0.5.5):
+Prices: [poe.ninja](https://poe.ninja). Rune combinations (patch 1.0.0):
 [The Hidden Gaming Lair](https://pathofexile2.th.gl/guides/all-runeshape-combinations) and
 [ExileDB](https://exiledb.com/tools/expedition).
 

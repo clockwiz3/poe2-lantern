@@ -1,4 +1,4 @@
-{"patch": "0.5.5", "recipes": [
+{"patch": "1.0.0", "recipes": [
 [["Adaptive", "Arcane", "Tidal"], "Exalted Orb", 2],
 [["Adaptive", "Celestial", "Oath", "Power", "Opulent", "Celestial"], "Perfect Chaos Orb", 1],
 [["Adaptive", "Death", "Opulent", "Tempest", "Time", "Life", "Moon", "Cold"], "Perfect Orb of Transmutation", 3],
@@ -220,6 +220,7 @@
 [["Rebirth", "Arcane", "Electrocuting", "Adaptive", "Bond"], "Greater Orb of Augmentation", 3],
 [["Rebirth", "Cold"], "Lesser Inspiration Rune", 1],
 [["Rebirth", "Cold", "Ward"], "Bitter Dead", 1],
+[["Rebirth", "Electrocuting"], "Lesser Vision Rune", 1],
 [["Rebirth", "Lightning", "Ward", "Cold", "Soul"], "Verisium Manifestations (Level 20)", 1],
 [["Rebirth", "Moon"], "Lesser Rebirth Rune", 1],
 [["Rebirth", "Prismatic", "Ward", "Toxic", "Soul"], "Bitter Dead (Level 20)", 1],
@@ -281,6 +282,8 @@
 [["Toxic", "Time", "Adaptive", "Soul", "Power", "Death"], "Void Flux", 1],
 [["Vision", "Bloodletting", "Bond", "Time", "Rage"], "Farrul's Rune of the Hunt", 1],
 [["Vision", "Protective"], "Rebirth Rune", 1],
+[["Vision", "Protective"], "Vision Rune", 1],
+[["Vision", "Protective", "Cold"], "Greater Vision Rune", 1],
 [["Vision", "Protective", "Electrocuting"], "Warding Rune of Protection", 1],
 [["Vision", "Protective", "Rebirth"], "Greater Rebirth Rune", 1],
 [["Vision", "Rebirth", "Prismatic"], "Runic Alloy", 2],
