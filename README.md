@@ -54,5 +54,7 @@ a screenshot of the window.
 
 ---
 
-This product isn't affiliated with or endorsed by Grinding Gear Games in any way. Game images
-belong to Grinding Gear Games.
+Lantern is released under the [MIT License](LICENSE). The libraries inside it keep their own licenses.
+
+This product isn't affiliated with or endorsed by Grinding Gear Games in any way. Game images and
+names belong to Grinding Gear Games and are not covered by the MIT License.

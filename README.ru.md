@@ -54,5 +54,7 @@ Lantern только смотрит на экран. Он не читает па
 
 ---
 
-This product isn't affiliated with or endorsed by Grinding Gear Games in any way. Картинки из
-игры принадлежат Grinding Gear Games.
+Lantern распространяется по [лицензии MIT](LICENSE). У библиотек внутри него свои лицензии.
+
+This product isn't affiliated with or endorsed by Grinding Gear Games in any way. Картинки и
+названия из игры принадлежат Grinding Gear Games, лицензия MIT на них не распространяется.
