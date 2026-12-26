@@ -7,7 +7,7 @@ body:
     validations: { required: true }
   - type: textarea
     attributes:
-      label: Screenshot of the Favours window
+      label: Screenshot of the window
       description: A full-size PNG (Win+PrtScn). Without it a wrong item or price is hard to reproduce.
   - type: textarea
     attributes:
