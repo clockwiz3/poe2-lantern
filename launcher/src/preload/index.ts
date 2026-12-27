@@ -25,6 +25,11 @@ const api: Api = {
   checkUpdate: call('update:check'),
   downloadUpdate: call('update:download'),
   installUpdate: call('update:install'),
+  getRoute: call('route:get'),
+  planRoute: call('route:plan'),
+  resetRoute: call('route:reset'),
+  onPage: (cb) => void ipcRenderer.on('page', (_e, page) => cb(page)),
+  getPage: call('page:get'),
   open: call('open'),
 }
 

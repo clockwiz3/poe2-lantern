@@ -12,6 +12,7 @@ export const initialState = (): EngineState => ({
   rolls: 0,
   combinations: null,
   combinationsOpen: false,
+  route: { map: null, plan: null, error: null, keyTaken: false },
 })
 
 export function reduce(s: EngineState, e: EngineEvent): EngineState {
@@ -48,6 +49,16 @@ export function reduce(s: EngineState, e: EngineEvent): EngineState {
       return { ...s, combinations: { rows: e.rows, ms: e.ms }, combinationsOpen: true }
     case 'combinations_closed':
       return { ...s, combinationsOpen: false }
+    case 'route_map': {
+      const { event: _, ...map } = e
+      return { ...s, route: { ...s.route, map, plan: map.fresh ? null : s.route.plan, error: null } }
+    }
+    case 'route_plan': {
+      const { event: _, ...plan } = e
+      return { ...s, route: { ...s.route, plan } }
+    }
+    case 'route_error':
+      return { ...s, route: { ...s.route, error: e.kind } }
     case 'icons_progress':
       return { ...s, iconProgress: { done: e.done, total: e.total } }
     case 'error':
@@ -77,6 +88,10 @@ export function toLog(e: EngineEvent): LogData | null {
       return { kind: 'closed' }
     case 'combinations':
       return { kind: 'combinations', reason: e.reason, rows: e.rows, ms: e.ms }
+    case 'route_map':
+      return { kind: 'route', remnants: e.remnants.length, charges: e.charges.length }
+    case 'route_error':
+      return e.kind === 'crash' ? { kind: 'error', message: e.message ?? '' } : null
     case 'error':
       return { kind: 'error', message: e.message }
     default:

@@ -100,6 +100,35 @@ def test_prices_arriving_on_a_still_screen():
         p.join(2)
 
 
+def test_snapshot_of_a_still_screen():
+    import ritual.pipeline as pl
+    from ritual.capture.replay import ReplayCapture
+    from ritual.detect.items import ItemRecognizer
+
+    screen = ReplayCapture(FIX / "closed_fullscreen_1440p.png")
+    frames, got, windows = [], threading.Event(), [None]
+
+    def on_snapshot(frame):
+        frames.append(frame)
+        got.set()
+
+    p = pl.Pipeline(Settings(), screen, ItemRecognizer(), lambda: None, lambda *a: None, lambda rect: None,
+                    find_window=lambda title: windows[0], on_snapshot=on_snapshot)
+    p.start()
+    try:
+        p.request_snapshot()
+        assert got.wait(3) and frames == [None]
+        got.clear()
+        windows[0] = screen.find_window("")
+        time.sleep(1.5)
+        p.request_snapshot()
+        assert got.wait(3)
+        assert (frames[1] == screen.image).all()
+    finally:
+        p.stop()
+        p.join(2)
+
+
 def test_console_report_lines():
     from ritual.console import format_report
 

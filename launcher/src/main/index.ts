@@ -1,13 +1,13 @@
-import { app, BrowserWindow, ipcMain, Menu, nativeImage, net, protocol, shell, Tray } from 'electron'
+import { app, BrowserWindow, globalShortcut, ipcMain, Menu, nativeImage, net, protocol, shell, Tray } from 'electron'
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { messages } from '../shared/i18n'
-import type { OverlayConfig, Phase, Preferences } from '../shared/types'
+import type { OverlayConfig, Phase, Preferences, RouteRequest } from '../shared/types'
 import { readConfig, writeConfig } from './config'
 import { Engine } from './engine'
 import { cachedPrices, catalog, iconLibrary, leagues } from './library'
-import { CONFIG_EXAMPLE, CONFIG_FILE, DATA_DIR, ICON_DIR, IMAGE_DIR } from './paths'
+import { CONFIG_EXAMPLE, CONFIG_FILE, DATA_DIR, ICON_DIR, IMAGE_DIR, ROUTE_IMAGE } from './paths'
 import { adoptOldData } from './migrate'
 import { Updater } from './updater'
 import { loadPreferences, movePreferences, savePreferences } from './preferences'
@@ -34,7 +34,9 @@ async function main(): Promise<void> {
   ensureConfig()
   Menu.setApplicationMenu(null)
   protocol.handle('item-icon', (req) => {
-    const file = new URL(req.url).pathname.slice(1)
+    const url = new URL(req.url)
+    if (url.host === 'route') return net.fetch(pathToFileURL(ROUTE_IMAGE).href)
+    const file = url.pathname.slice(1)
     if (!/^[0-9a-f]{16}\.\w{3,4}$/.test(file)) return new Response(null, { status: 404 })
     return net.fetch(pathToFileURL(join(ICON_DIR, file)).href)
   })
@@ -98,9 +100,33 @@ async function main(): Promise<void> {
     )
   }
 
+  let page: 'route' | null = null
+  engine.on('snapshot', () => {
+    page = 'route'
+    showWindow()
+    win?.moveTop()
+    send('page', page)
+  })
+
+  let boundKey = ''
+  function bindKey(): void {
+    const key = engine.state.game ? prefs.routeKey : ''
+    if (key === boundKey) return
+    if (boundKey) globalShortcut.unregister(boundKey)
+    boundKey = key
+    let taken = false
+    try {
+      taken = key !== '' && !globalShortcut.register(key, () => engine.takeSnapshot())
+    } catch {
+      taken = true
+    }
+    engine.setKeyTaken(taken)
+  }
+
   let trayPhase: Phase | null = null
   engine.on('state', (s) => {
     send('state', s)
+    bindKey()
     if (s.phase !== trayPhase) {
       trayPhase = s.phase
       updateTray()
@@ -138,12 +164,21 @@ async function main(): Promise<void> {
     writeFileSync(CONFIG_FILE, writeConfig(readFileSync(CONFIG_FILE, 'utf8'), c))
     if (engine.active) void engine.restart()
   })
+  ipcMain.handle('route:get', () => engine.route)
+  ipcMain.handle('route:plan', (_e, r: RouteRequest) => engine.planRoute(r))
+  ipcMain.handle('route:reset', () => engine.resetRoute())
+  ipcMain.handle('page:get', () => {
+    const wanted = page
+    page = null
+    return wanted
+  })
   ipcMain.handle('prefs:get', () => prefs)
   ipcMain.handle('prefs:save', (_e, p: Preferences) => {
     const translated = p.language !== prefs.language
     prefs = p
     savePreferences(p)
     updateTray()
+    bindKey()
     if (translated && engine.active) void engine.restart()
   })
   ipcMain.handle('open', async (_e, target: string) => {

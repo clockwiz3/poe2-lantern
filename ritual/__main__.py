@@ -5,7 +5,7 @@ import sys
 import time
 from pathlib import Path
 
-from .paths import CACHE_DIR, CONFIG_FILE, ICON_DIR, LOG_DIR
+from .paths import CACHE_DIR, CONFIG_FILE, ICON_DIR, LOG_DIR, ROUTE_IMAGE
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -55,12 +55,14 @@ def check() -> int:
     from .detect.combinations import CombinationsDetector, RuneReader
     from .prices.ninja import ssl_context
     from .prices.recipes import RecipeBook
+    from .route import MapReader
 
     app = QApplication(sys.argv[:1])
     FavoursDetector(1440)
     CombinationsDetector(1440)
     RuneReader()
     RecipeBook.load()
+    MapReader()
     ssl_context()
     if sys.platform == "win32":
         import dxcam
@@ -93,6 +95,7 @@ def run(args: argparse.Namespace) -> int:
     from .overlay.window import OverlayWindow
     from .pipeline import LatencyLog, Pipeline
     from .prices import NinjaClient, PriceBook, PriceUpdater, fetch_snapshot
+    from .route import RoutePlanner
 
     app = QApplication(sys.argv[:1])
     app.setQuitOnLastWindowClosed(False)
@@ -243,6 +246,7 @@ def run(args: argparse.Namespace) -> int:
     else:
         capture = create_capture(settings.capture_backend)
     console.info(f"Screen capture: {capture.name}")
+    route = RoutePlanner(events.emit, ROUTE_IMAGE)
     pipeline = Pipeline(
         settings,
         capture,
@@ -253,12 +257,16 @@ def run(args: argparse.Namespace) -> int:
         on_report=on_report,
         on_combinations=lambda reason, rows, record: bridge.combinations.emit(rows, record),
         find_window=find_window,
+        on_snapshot=route.snapshot,
     )
     prices.start()
     pipeline.start()
     events.emit("ready", icons=icons)
     if events.enabled:
-        events.listen({"quit": bridge.quit.emit, "refresh": prices.refresh}, on_eof=bridge.quit.emit)
+        events.listen({
+            "quit": bridge.quit.emit, "refresh": prices.refresh, "snapshot": pipeline.request_snapshot,
+            "route": route.plan, "route_reset": route.reset,
+        }, on_eof=bridge.quit.emit)
     else:
         console.info("Running. Open the Favours window in game. Ctrl+C here to quit.")
 

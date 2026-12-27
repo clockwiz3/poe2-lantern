@@ -38,6 +38,7 @@ ritual/            the overlay (Python)
   tracker.py       Ritual: what changed in the Favours window and what to show
   seer.py          Nameless Seer: prices of the uniques on offer
   expedition.py    Expedition: scrolling, the best reward, what to show
+  route/           Expedition: reads the big map and plans the explosives
   prices/          poe.ninja client and local cache
   overlay/         transparent click-through window (PySide6)
   config/          config.yaml
@@ -53,7 +54,7 @@ tests/fixtures/    real screenshots
 ```
 
 The launcher starts the overlay with `--json` and reads one JSON object per line from its
-stdout. It sends `quit` or `refresh` to stdin. When stdin closes, the overlay quits, so a crashed
+stdout. It sends `quit`, `refresh`, `snapshot`, `route_reset` or `route {json}` to stdin. When stdin closes, the overlay quits, so a crashed
 launcher never leaves it behind.
 
 ## Tests
@@ -69,6 +70,18 @@ npm run typecheck
 In CI the tests fail if the icons are missing, so recognition is never skipped there. The icons are
 downloaded in the job and cached, because game art does not belong in the repository. To take a fresh
 set, change the `icons-v1` cache key in `ci.yml`.
+
+## Explosives route
+
+`ritual/route/reader.py` finds the walls (thin lilac lines) and the icons on a picture 1440 pixels high. Icons grow
+with the zoom of the map, so their size gives the zoom. `ground.py` turns the walls into walkable ground. The map is
+drawn at an angle, so heights are divided by 0.804 before anything is measured. The wire may bend around
+walls any number of times, only its length counts: 128 pixels at zoom 1, measured on real screenshots. The blast
+reaches 40% of that in a straight line. `search.py` goes charge by charge and keeps every set of remnants it can
+reach, so the plan is the best one for the grid of spots it looks at.
+
+A second picture of the same map is matched by its walls and only brings the placed explosives. The longest wire
+between them becomes the range.
 
 ## Latency
 

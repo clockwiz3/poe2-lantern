@@ -26,6 +26,15 @@ get an outline and a price, and after a reroll everything updates by itself.
 - Rewards are recognised by their runes, so the game can be in any language
 - Random items, skill gems and uniques "of a type" are marked "no price"
 
+It also plans the explosives. Open the big map, press **F7**, and the Route page shows a picture of the map with
+numbered spots for the explosives.
+
+- Click a remnant to blow it up first, last, always or never; the rest are taken if there are enough explosives
+- Walls count: the wire goes around them, and the blast does not pass through
+- Place the first explosive as far as the game allows and press F7 again, so the range is exact
+- You place every explosive yourself, Lantern only draws the plan in its own window
+- Walls are easier to read with bright map lines, see *Map Transparency* in the game options
+
 **Nameless Seer** in Moment of Zen: every unique on offer gets its price, and the dearest one is outlined.
 
 ![Launcher](images/home.en.png)
@@ -66,8 +75,8 @@ a screenshot of the window.
 
 ## Privacy
 
-Lantern has no accounts, ads or statistics. Screenshots are read in memory and never leave your computer, and the
-log is kept only there. It connects to:
+Lantern has no accounts, ads or statistics. Screenshots are read in memory and never leave your computer. Only the
+last map picture for the explosives route is saved, in `overlay\cache`, and the log is kept there too. It connects to:
 
 - [poe.ninja](https://poe.ninja) for prices, leagues and items, and `web.poecdn.com`, Grinding Gear Games'
   image host, for icons

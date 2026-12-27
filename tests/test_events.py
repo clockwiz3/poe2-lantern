@@ -39,3 +39,11 @@ def test_listen_runs_commands_and_reports_eof(monkeypatch):
     events.listen({"refresh": lambda: seen.append("refresh"), "quit": lambda: seen.append("quit")}, done.set)
     assert done.wait(2)
     assert seen == ["refresh", "quit"]
+
+
+def test_commands_carry_data_and_survive_bad_lines(monkeypatch):
+    lines = 'route {"id": 1}\nroute {broken\nroute\nroute {"id": 2}\n'
+    monkeypatch.setattr("sys.stdin", io.StringIO(lines))
+    seen, done = [], threading.Event()
+    events.listen({"route": lambda data: seen.append(data["id"])}, done.set)
+    assert done.wait(2) and seen == [1, 2]
