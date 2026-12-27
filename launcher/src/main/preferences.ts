@@ -11,6 +11,9 @@ export function loadPreferences(): Preferences {
     startOverlay: true,
     launchAtLogin: false,
     closeToTray: true,
+    routeKey: 'F7',
+    routeCharges: 5,
+    routeRadius: 40,
   }
   try {
     return { ...defaults, ...JSON.parse(readFileSync(FILE, 'utf8')) }

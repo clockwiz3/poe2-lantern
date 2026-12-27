@@ -19,6 +19,9 @@ not covered by the licence of the code. Hide chat and player names before adding
 | combinations_ru_1080p.png | Runeshape Combinations, Russian client, compressed by a messenger and put back in its place on a black screen; tiles under two chat names are copied from other rows |
 | crossbow_grid.png | Part of the grid: a crossbow under the cursor, a wand with a rune socket |
 | seer_1440p.png | Uniques offered by the Nameless Seer; everything outside the window is black |
+| route/map_1440p.png | Big map with bright lines, before any explosive; the chat line over its left edge is blacked out |
+| route/before_1440p.png | Big map with the default Map Transparency |
+| route/placed_1440p.png | The same map from another spot with three explosives placed; the red lines were drawn by hand |
 | options_ui.png | Game UI options (no global UI scale slider) |
 
 Expected results for tests will live next to each image as `<name>.yaml`.

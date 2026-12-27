@@ -1,5 +1,10 @@
 # Changelog
 
+## Next
+
+- Expedition plans where to place the explosives: open the big map, press F7, choose which remnants to blow up
+  first, last or never, and Lantern shows the route and how many explosives it takes
+
 ## 0.2.0
 
 - Prices of the uniques that the Nameless Seer offers in Moment of Zen, the dearest one is outlined
