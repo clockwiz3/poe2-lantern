@@ -18,6 +18,7 @@ LINES = (213, 266, 320)
 LINE_HALF = 23
 LINE_X = (60, 462)
 TAG = (430, 474, 16)
+WIDE_TAG_X = 378
 THRESHOLD = 0.85
 PAIR_TOLERANCE = 3
 FOLLOW = 60
@@ -44,8 +45,9 @@ class PanelLocation:
     scale: float
     score: float
 
-    def tag(self, line: int) -> tuple[int, int, int, int]:
+    def tag(self, line: int, wide: bool = False) -> tuple[int, int, int, int]:
         x0, x1, half = TAG
+        x0 = WIDE_TAG_X if wide else x0
         k, y = self.scale, LINES[line]
         return (round(self.x + x0 * k), round(self.y + (y - half) * k),
                 round(self.x + x1 * k), round(self.y + (y + half) * k))
@@ -232,6 +234,7 @@ class Rumour:
     ru: str
     island: str
     tier: str
+    mark: dict[str, str] | None = None
 
 
 @dataclass
@@ -260,7 +263,7 @@ class Samples:
 @cache
 def load_rumours() -> list[Rumour]:
     raw = json.loads((RUMOUR_DIR / "rumours.json").read_text(encoding="utf-8"))
-    return [Rumour(r["en"], r["ru"], r["island"], r["tier"]) for r in raw["rumours"]]
+    return [Rumour(r["en"], r["ru"], r["island"], r["tier"], r.get("mark")) for r in raw["rumours"]]
 
 
 def load_samples(path: Path = RUMOUR_DIR / "shapes.npz") -> dict[tuple[str, str], Samples]:

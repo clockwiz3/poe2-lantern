@@ -55,6 +55,15 @@ def test_tiers_are_next_to_the_lines(reader):
     assert all(2100 < h.tag[0] < h.tag[2] < 2185 for h in shown)
 
 
+@pytest.mark.parametrize("language, label", [("en", "★ Uhtred"), ("ru", "★ Утред")])
+def test_uhtred_has_his_own_mark(reader, monkeypatch, language, label):
+    uhtred = next(r for r in load_rumours() if r.en == "Stardrinker...")
+    monkeypatch.setattr(reader, "read", lambda lines: [uhtred, "", ""])
+    [tag] = RumoursTracker(RumoursDetector(1440), reader, language).update(img(THREE))
+    assert tag.label == label and not tag.price_only
+    assert tag.tag[2] - tag.tag[0] == 96
+
+
 def test_tags_follow_the_panel_and_disappear_with_it(reader):
     t = tracker(reader)
     frame = img(THREE)

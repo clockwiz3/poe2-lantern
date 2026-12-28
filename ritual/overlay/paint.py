@@ -92,5 +92,5 @@ def warm_up() -> None:
     image = QImage(64, 64, QImage.Format.Format_ARGB32_Premultiplied)
     p = QPainter(image)
     paint_highlights(p, [Highlight((0, 0, 64, 64), "0.123456789 div ex c ~"),
-                         Highlight((0, 0, 64, 64), "0.123456789 div ex c ~-?↑↓", tag=(0, 0, 64, 30))])
+                         Highlight((0, 0, 64, 64), "0.123456789 div ex c ~-?↑↓★", tag=(0, 0, 64, 30))])
     p.end()

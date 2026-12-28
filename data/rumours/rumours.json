@@ -14,7 +14,7 @@
     {"en": "Sulphite!", "ru": "Сульфит!", "island": "Scorched Cay", "tier": "A", "rated": ["A", "A", "A", "A", "A"]},
     {"en": "Endless cliffs...", "ru": "Бескрайние скалы...", "island": "Craggy Peninsula", "tier": "A", "rated": ["A", "A", "A", "A", "A"]},
     {"en": "Nothin' to drink...", "ru": "Нечего пить...", "island": "Stagnant Basin", "tier": "A", "rated": ["B", "A", "A", "A+", "A"]},
-    {"en": "Stardrinker...", "ru": "Пьющий звёзды...", "island": "Secluded Temple", "tier": "A", "rated": ["D", "A", "B", "A+", "A"]},
+    {"en": "Stardrinker...", "ru": "Пьющий звёзды...", "island": "Secluded Temple", "tier": "A", "mark": {"en": "Uhtred", "ru": "Утред"}, "rated": ["D", "A", "B", "A+", "A"]},
     {"en": "Reflective waters...", "ru": "Отражающие воды...", "island": "The Fractured Lake", "tier": "A", "rated": ["A", "A", "A", "F", "F"]},
     {"en": "Unknown ruins...", "ru": "Неизвестные руины...", "island": "Exhumed Ruins", "tier": "B", "rated": ["S", "B", "B", "B", "B"]},
     {"en": "End of the circle...", "ru": "Конец круга...", "island": "Sprawling Jungle", "tier": "B", "rated": ["A", "B", "B", "F", "D"]},

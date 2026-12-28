@@ -28,6 +28,7 @@ get an outline and a price, and after a reroll everything updates by itself.
 
 On the world map every island rumour of Uncharted Waters gets a tier from S to D. The tier is the middle one of five
 public tier lists, so it is an opinion, not a price.
+Stardrinker shows **★ Uhtred** instead: he is worth it only for the Depleted Mana Rune, which becomes Runeseeker's Call.
 
 It also plans the explosives. Open the big map, press **F7**, and the Route page shows a picture of the map with
 numbered spots for the explosives.

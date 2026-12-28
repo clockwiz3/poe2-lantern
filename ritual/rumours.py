@@ -22,6 +22,7 @@ SHARE_CHANGED = 0.0015
 class RumoursTracker:
     detector: RumoursDetector
     reader: RumourReader
+    language: str = "en"
     world_map: WorldMapDetector | None = None
     clock: Callable[[], int] = field(default=lambda: 0)
 
@@ -64,11 +65,18 @@ class RumoursTracker:
         self.view = view
         self.timings.recognised = self.clock()
         return self._show([
-            Highlight((0, 0, 0, 0), rumour.tier if rumour else UNKNOWN, rumour.island if rumour else "",
-                      price_only=not rumour or rumour.tier not in GOOD, tag=loc.tag(line))
-            for line, rumour in enumerate(self.found)
+            self._tag(line, rumour) for line, rumour in enumerate(self.found)
             if rumour or rumour is None and self.settled
         ])
+
+    def _tag(self, line: int, rumour: Rumour | None) -> Highlight:
+        if rumour is None:
+            return Highlight((0, 0, 0, 0), UNKNOWN, price_only=True, tag=self.loc.tag(line))
+        if rumour.mark:
+            return Highlight((0, 0, 0, 0), f"★ {rumour.mark[self.language]}", rumour.island,
+                             tag=self.loc.tag(line, wide=True))
+        return Highlight((0, 0, 0, 0), rumour.tier, rumour.island,
+                         price_only=rumour.tier not in GOOD, tag=self.loc.tag(line))
 
     def _missing(self) -> list[Highlight] | None:
         if not self.is_open:

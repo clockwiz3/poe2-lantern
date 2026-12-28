@@ -131,7 +131,7 @@ class Pipeline(threading.Thread):
                 ))
             if self.rumours:
                 self.trackers.append(RumoursTracker(
-                    RumoursDetector.for_client(w, h), self.rumours, WorldMapDetector(w, h),
+                    RumoursDetector.for_client(w, h), self.rumours, self.settings.language, WorldMapDetector(w, h),
                     clock=time.perf_counter_ns,
                 ))
         self.on_game_rect(client)
