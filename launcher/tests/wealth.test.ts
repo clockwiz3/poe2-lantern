@@ -52,20 +52,21 @@ test('history: one stash visit is one row, the latest first', () => {
     [tab(min, { 'Divine Orb': 5 }), tab(20.5 * min, { 'Divine Orb': 7 }), tab(21 * min, { 'Divine Orb': 7, 'Exalted Orb': 10 }), tab(40 * min, { 'Exalted Orb': 10 })],
   )
   expect(rows.map((r) => [r.time / min, r.gold, r.items.map((i) => i.count)])).toEqual([
-    [60, -60, []],
     [40, 0, [-7]],
     [21, 50, [2, 10]],
   ])
-  expect(rows[2].div).toBeCloseTo(2.1)
+  expect(rows[1].div).toBeCloseTo(2.1)
 })
 
 test('history: something taken and put back in one visit leaves no row', () => {
   expect(story([], [tab(min, { 'Divine Orb': 5 }), tab(9 * min, {}), tab(10 * min, { 'Divine Orb': 5 })])).toEqual([])
 })
 
-test('history: gold picked up between stash visits stays in one row', () => {
-  const rows = story([[min, 100], [10 * min, 150], [20 * min, 170], [30 * min, 50]], [])
-  expect(rows.map((r) => r.gold)).toEqual([-120, 70])
+test('history: gold alone makes no row and is added to the next one', () => {
+  const gold: [number, number][] = [[min, 100], [10 * min, 150], [20 * min, 170], [40 * min, 50]]
+  expect(story(gold, [])).toEqual([])
+  const rows = story(gold, [tab(min, {}), tab(30 * min, { 'Divine Orb': 1 })])
+  expect(rows.map((r) => [r.time / min, r.gold])).toEqual([[30, 70]])
 })
 
 test('a long session keeps its first check', () => {

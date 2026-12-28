@@ -64,8 +64,7 @@ const hint = computed(() => {
         <template v-for="r in shown" :key="r.time">
           <button
             class="row"
-            :disabled="!r.items.length"
-            :aria-expanded="r.items.length ? open === r.time : undefined"
+            :aria-expanded="open === r.time"
             @click="open = open === r.time ? null : r.time"
           >
             <span class="time">{{ hhmm(r.time) }}</span>
@@ -76,9 +75,8 @@ const hint = computed(() => {
                 {{ signed(i.count, number) }}
               </span>
               <span v-if="r.items.length > ICONS" class="dim">{{ t.session.more(r.items.length - ICONS) }}</span>
-              <span v-if="!r.items.length" class="dim">{{ t.session.onlyGold }}</span>
             </span>
-            <span class="sum total" :class="tone(r.div)">{{ r.items.length ? signed(r.div, money) : '' }}</span>
+            <span class="sum total" :class="tone(r.div)">{{ signed(r.div, money) }}</span>
             <span class="sum">{{ r.gold ? signed(r.gold, number) : '' }}</span>
           </button>
           <template v-if="open === r.time">
@@ -114,9 +112,8 @@ const hint = computed(() => {
 
 .row { display: grid; grid-template-columns: 84px minmax(0, 1fr) 96px 108px; width: 100%; min-height: 48px; padding: 0; border: 0; border-top: 1px solid var(--ln-line); background: none; color: var(--ln-text); font: inherit; text-align: left; }
 .row > span { display: flex; align-items: center; }
-button.row { cursor: pointer; opacity: 1 !important; }
-button.row:disabled { cursor: default; }
-button.row:not(:disabled):hover, button.row[aria-expanded='true'] { background: var(--ln-panel); }
+button.row { cursor: pointer; }
+button.row:hover, button.row[aria-expanded='true'] { background: var(--ln-panel); }
 .head { min-height: 30px; font-size: 12.5px; }
 .head > span, .time, .dim { color: var(--ln-text-dim) !important; }
 .time { padding-left: 20px; border-right: 1px solid var(--ln-line); background: var(--ln-gutter); }
