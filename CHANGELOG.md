@@ -9,6 +9,7 @@
   maps per hour. It is counted from the game log. Rolls are still in the Log tab
 - The session also shows how much gold and currency you gained. Open the inventory and the currency stash tab as
   usual, Lantern reads them and writes down what was added and what was taken, the dearest items first
+- The Tab key no longer draws frames around parts of the launcher window
 
 ## 0.2.0
 
