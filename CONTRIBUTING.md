@@ -37,6 +37,7 @@ ritual/            the overlay (Python)
   detect/          window anchors, item grid, icon and rune recognition
   tracker.py       Ritual: what changed in the Favours window and what to show
   seer.py          Nameless Seer: prices of the uniques on offer
+  wealth.py        gold and the currency stash tab for the session page
   expedition.py    Expedition: scrolling, the best reward, what to show
   route/           Expedition: reads the big map and plans the explosives
   prices/          poe.ninja client and local cache
@@ -175,6 +176,25 @@ start only the last 16 MB are read, about a week of play.
 - **Language.** Only the English text of deaths is known. A hideout whose name has no "Hideout" in it means another
   language, then deaths are not shown.
 - **Sessions** are split when the log is silent for an hour. Time between closing and opening the game is not counted.
+
+## Gold and stash
+
+`detect/stash.py` reads the gold under the inventory and the currency tab, `wealth.py` decides when to send them,
+`launcher/src/shared/wealth.ts` compares the first and the latest check of the session.
+
+- **Place.** Both panels stick to the sides of the screen and scale with its height, so nothing is searched for.
+  The tab counts as open when most of its slots hold the pictures they should. This works with any stash skin.
+- **Layout.** `data/stash.json` lists the slots as they are on a 2560×1440 screen. Items in the 14 free slots are
+  recognised by their icons.
+- **Empty or covered.** An empty slot shows a faint picture of its item. A slot with neither a faint nor a bright
+  picture is covered, and its last known count stays.
+- **Numbers.** An unclear digit makes the whole number unread, never a guess. Below 1008 pixels of height the
+  tab is not read, because digits get lost there. Stacks of 1000 and more have not been seen on a screenshot yet.
+- **Two equal reads.** Values are sent only when two checks half a second apart agree.
+- **Prices.** Both checks use current prices, so a price change does not look like profit.
+- **Limits.** Two currency tabs, or another league in the same session, are taken for the same tab.
+
+Digits for stacks and gold are in `data/anchors/digits_*.png`, ten equal cells from 0 to 9.
 
 ## Rune combinations
 

@@ -32,6 +32,8 @@ const api: Api = {
   getPage: call('page:get'),
   getSession: call('session:get'),
   onSession: (cb) => void ipcRenderer.on('session', (_e, s) => cb(s)),
+  getWealth: call('wealth:get'),
+  onWealth: (cb) => void ipcRenderer.on('wealth', (_e, s) => cb(s)),
   pickGameLog: call('session:pick'),
   open: call('open'),
 }

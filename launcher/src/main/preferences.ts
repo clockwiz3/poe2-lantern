@@ -15,6 +15,7 @@ export function loadPreferences(): Preferences {
     routeCharges: 5,
     routeRadius: 40,
     sessionStats: true,
+    wealth: true,
     gameLog: '',
   }
   try {

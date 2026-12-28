@@ -177,6 +177,7 @@ watch(form, async () => {
           <label class="ln-row ln-row--toggle"><span>{{ t.set.launchAtLogin }}</span><input class="ln-toggle" type="checkbox" :checked="prefs.launchAtLogin" @change="savePrefs({ launchAtLogin: !prefs.launchAtLogin })" /></label>
           <label class="ln-row ln-row--toggle"><span>{{ t.set.closeToTray }}</span><input class="ln-toggle" type="checkbox" :checked="prefs.closeToTray" @change="savePrefs({ closeToTray: !prefs.closeToTray })" /></label>
           <label class="ln-row ln-row--toggle"><span>{{ t.set.session }}<span class="ln-hint">{{ t.set.sessionHint }}</span></span><input class="ln-toggle" type="checkbox" :checked="prefs.sessionStats" @change="savePrefs({ sessionStats: !prefs.sessionStats })" /></label>
+          <label v-if="prefs.sessionStats" class="ln-row ln-row--toggle"><span>{{ t.set.wealth }}<span class="ln-hint">{{ t.set.wealthHint }}</span></span><input class="ln-toggle" type="checkbox" :checked="prefs.wealth" @change="savePrefs({ wealth: !prefs.wealth })" /></label>
           <div v-if="prefs.sessionStats" class="ln-row">
             <div>{{ t.set.gameLog }}<span class="ln-hint path">{{ prefs.gameLog || (session.status === 'missing' ? t.session.missing : t.set.gameLogAuto) }}</span></div>
             <button v-if="prefs.gameLog" class="ln-button" @click="savePrefs({ gameLog: '' })">{{ t.set.gameLogFind }}</button>

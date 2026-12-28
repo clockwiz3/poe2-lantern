@@ -6,6 +6,8 @@
   first, last or never, and Lantern shows the route and how many explosives it takes
 - The overview shows your session instead of the last roll: maps, time in them and in the hideout, deaths and
   maps per hour. It is counted from the game log. Rolls are still in the Log tab
+- The session also shows how much gold and currency you gained. Open the inventory and the currency stash tab as
+  usual, Lantern reads them and compares the first check of the session with the latest one
 
 ## 0.2.0
 

@@ -125,6 +125,22 @@ export interface SessionState {
   session: Session | null
 }
 
+export interface GoldCheck {
+  time: number
+  amount: number
+}
+
+export interface TabCheck {
+  time: number
+  items: Record<string, number>
+  unread: string[]
+}
+
+export interface WealthState {
+  gold: GoldCheck[]
+  currency: TabCheck[]
+}
+
 export interface EngineState {
   phase: Phase
   error: { kind: string; message: string } | null
@@ -152,6 +168,8 @@ export type LogData =
   | { kind: 'closed' }
   | ({ kind: 'combinations'; reason: 'opened' | 'scroll' | 'prices' } & CombinationList)
   | { kind: 'route'; remnants: number; charges: number }
+  | { kind: 'gold'; amount: number }
+  | { kind: 'stash'; items: number; unread: number }
   | { kind: 'error'; message: string }
   | { kind: 'text'; message: string }
 
@@ -169,6 +187,8 @@ export type EngineEvent =
   | ({ event: 'route_map' } & RouteMap)
   | ({ event: 'route_plan' } & RoutePlan)
   | { event: 'route_error'; kind: 'game' | 'map' | 'crash'; message?: string }
+  | { event: 'gold'; amount: number }
+  | { event: 'stash'; tab: 'currency'; items: Record<string, number>; unread: string[]; unknown: number }
   | { event: 'icons_progress'; done: number; total: number; failed: number }
   | { event: 'icons_done'; total: number; new: number; failed: number; league: string }
   | { event: 'error'; kind: string; message: string }
@@ -200,6 +220,7 @@ export interface Preferences {
   routeCharges: number
   routeRadius: number
   sessionStats: boolean
+  wealth: boolean
   gameLog: string
 }
 
@@ -253,5 +274,7 @@ export interface Api {
   getSession(): Promise<SessionState>
   onSession(cb: (s: SessionState) => void): void
   pickGameLog(): Promise<string | null>
+  getWealth(): Promise<WealthState>
+  onWealth(cb: (s: WealthState) => void): void
   open(target: 'config' | 'folder' | 'github'): Promise<void>
 }

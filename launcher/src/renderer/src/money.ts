@@ -1,4 +1,4 @@
-import type { Unit } from '../../shared/types'
+import type { Currency, Unit } from '../../shared/types'
 
 export function toDiv(amount: number, unit: Unit, rates: Record<string, number>): number | null {
   if (unit === 'div') return amount
@@ -7,6 +7,14 @@ export function toDiv(amount: number, unit: Unit, rates: Record<string, number>)
 }
 
 const round = (n: number) => (n >= 10 ? n.toFixed(0) : n >= 1 ? n.toFixed(1) : String(Number(n.toPrecision(2))))
+
+export function priceLabel(div: number, mode: Currency, rates: Record<string, number>): string {
+  const size = Math.abs(div)
+  const unit = mode !== 'auto' ? mode : size >= 1 || !rates.exalted ? 'div' : 'ex'
+  const rate = unit === 'div' ? 1 : rates[unit === 'ex' ? 'exalted' : 'chaos']
+  if (!rate) return `${round(size)} div`
+  return `${size ? round(size * rate) : 0} ${unit}`
+}
 
 export function inOtherUnits(amount: number, unit: Unit, rates: Record<string, number>): string[] | null {
   const div = toDiv(amount, unit, rates)
