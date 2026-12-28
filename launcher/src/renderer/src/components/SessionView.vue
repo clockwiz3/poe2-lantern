@@ -111,7 +111,7 @@ const pointed = ref<number | null>(null)
           </li>
         </ul>
       </template>
-      <p class="ln-hint">{{ t.session.source }} <template v-if="!s.deaths">{{ t.session.noDeaths }}</template></p>
+      <p v-if="!s.deaths" class="ln-hint">{{ t.session.noDeaths }}</p>
     </template>
 
     <p v-else-if="session.status === 'off'" class="ln-muted empty">
