@@ -139,7 +139,7 @@ const pointed = ref<number | null>(null)
 .death { border-radius: 50% !important; background: var(--ln-event-fail); }
 
 .ticks { position: relative; height: 18px; margin-top: 6px; color: var(--ln-text-muted); font-size: var(--ln-size-hint); font-variant-numeric: tabular-nums; }
-.ticks span { position: absolute; translate: -50%; }
+.ticks span { position: absolute; translate: -50%; white-space: nowrap; }
 
 .legend { display: flex; flex-wrap: wrap; gap: 6px 28px; margin-top: 14px !important; list-style: none; color: var(--ln-text-muted); }
 .legend i { display: inline-block; width: 10px; height: 10px; margin-right: 8px; border-radius: 3px; }
