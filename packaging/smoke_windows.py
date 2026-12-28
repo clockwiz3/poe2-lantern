@@ -65,6 +65,11 @@ def report_memory(title: str, samples: list[dict[str, tuple[int, float, float]]]
                   f"committed {sum(private) / len(private):.0f} MB")
 
 
+def painted(latency: Path) -> list[dict]:
+    lines = latency.read_text().splitlines() if latency.exists() else []
+    return [r for r in map(json.loads, lines) if r.get("t_painted")]
+
+
 def main() -> int:
     app_dir, out = Path(sys.argv[1]).resolve(), Path(sys.argv[2]).resolve()
     out.mkdir(parents=True, exist_ok=True)
@@ -131,6 +136,28 @@ def main() -> int:
     measure("Favours closed", 20)
     screen.configure(image=photo)
 
+    pump(5)
+    before = len(painted(latency))
+    screen.configure(image=closed)
+    pump(3)
+    closed_at = len(painted(latency))
+    video = tkinter.Toplevel(root)
+    video.title("Path of Exile 2 - YouTube")
+    video.geometry(f"{w}x{h}+0+0")
+    tkinter.Label(video, image=photo, borderwidth=0).pack()
+    video.update()
+    video.overrideredirect(True)
+    video.lift()
+    video.focus_force()
+    pump(6)
+    ImageGrab.grab().save(out / "video.png")
+    from_video = len(painted(latency)) - closed_at
+    video.destroy()
+    screen.configure(image=photo)
+    pump(5)
+    after_video = len(painted(latency)) - closed_at - from_video
+    print(f"records: {before} before, {closed_at} closed, {from_video} from the video, {after_video} after it")
+
     subprocess.Popen([str(exe)], env=env)
     pump(6)
     print("launcher windows:", process_windows("Lantern.exe"))
@@ -148,6 +175,8 @@ def main() -> int:
     checks = {
         "overlay painted highlights": bool(record),
         "highlights appear within 500 ms": paint_ms < 500,
+        "a video over the game is not read": from_video == 0,
+        "the game is read again after the video": after_video > 0,
         "overlay window is visible": any(r[2] - r[0] > w // 2 for _, r in overlay),
         "overlay quits with the launcher": not left,
     }

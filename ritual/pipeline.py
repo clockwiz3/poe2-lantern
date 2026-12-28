@@ -9,7 +9,7 @@ from typing import Callable
 import numpy as np
 
 from . import console
-from .capture import Capture, GameWindow, find_game_window
+from .capture import Capture, GameWindow, find_game_window, is_in_sight
 from .config import Settings
 from .detect.anchor import FavoursDetector
 from .detect.combinations import CombinationsDetector, RuneReader
@@ -28,6 +28,8 @@ from .wealth import WealthWatcher
 FULL_SEARCH_S = 0.5
 WINDOW_LOOKUP_S = 1.0
 SNAPSHOT_WAIT_S = 0.3
+RETURN_S = 0.3
+CLOSE_TRIES = 10
 
 
 class LatencyLog:
@@ -57,6 +59,7 @@ class Pipeline(threading.Thread):
         on_combinations: Callable[[str, list[dict], dict], None] | None = None,
         on_snapshot: Callable[[np.ndarray | None], None] | None = None,
         wealth: WealthWatcher | None = None,
+        in_sight: Callable[[GameWindow], bool] | None = None,
     ):
         super().__init__(name="pipeline", daemon=True)
         self.settings = settings
@@ -72,13 +75,15 @@ class Pipeline(threading.Thread):
         self.rumours = RumourReader() if settings.rumours else None
         self.recipes = RecipeBook.load() if settings.expedition else None
         self.find_window = find_window or find_game_window
+        self.in_sight = in_sight or (is_in_sight if find_window is None else lambda game: True)
         self.on_snapshot = on_snapshot
         self.wealth = wealth
         self._snapshot_wanted = threading.Event()
         self._stopping = threading.Event()
         self._capture_failed = False
         self.client: tuple[int, int, int, int] | None = None
-        self.game_hwnd: int | None = None
+        self.game: GameWindow | None = None
+        self.hidden = False
         self.trackers: list[Tracker | ExpeditionTracker | RumoursTracker] = []
         self.canvas: np.ndarray | None = None
 
@@ -88,16 +93,35 @@ class Pipeline(threading.Thread):
     def request_snapshot(self) -> None:
         self._snapshot_wanted.set()
 
+    @property
+    def game_hwnd(self) -> int | None:
+        return self.game.hwnd if self.game else None
+
+    def _look_away(self) -> None:
+        self.canvas[:] = 0
+        now = time.perf_counter_ns()
+        for tracker in self.trackers:
+            self._update(tracker, True, now, now)
+            for _ in range(CLOSE_TRIES):
+                if not tracker.is_open:
+                    break
+                self._update(tracker, True, now, now)
+        if self.wealth:
+            self.wealth.update(self.canvas)
+
     def _take_snapshot(self) -> None:
         self._snapshot_wanted.clear()
         frame = None
-        if self.client:
+        if self.client and not self.hidden:
             until = time.perf_counter() + SNAPSHOT_WAIT_S
             while frame is None and time.perf_counter() < until:
                 try:
                     frame = self.capture.grab(self.client)
                 except Exception as exc:
                     console.info(f"Screen capture failed ({self.capture.name}): {exc!r}")
+                    break
+                if frame is not None and not self.in_sight(self.game):
+                    frame = None
                     break
                 if frame is None:
                     self._stopping.wait(0.02)
@@ -161,22 +185,35 @@ class Pipeline(threading.Thread):
     def _loop(self) -> None:
         next_lookup = 0.0
         next_full = 0.0
+        ready_at = 0.0
         while not self._stopping.is_set():
             now = time.perf_counter()
             if now >= next_lookup:
                 next_lookup = now + WINDOW_LOOKUP_S
                 game = self.find_window(self.title)
                 client = game.client if game else None
-                self.game_hwnd = game.hwnd if game else None
+                self.game = game
                 if client != self.client:
                     self._new_game_rect(client)
                 set_target = getattr(self.capture, "set_target", None)
                 if set_target:
                     set_target(game.hwnd if game else None)
+            if self.game and self.in_sight(self.game):
+                if self.hidden and now >= ready_at:
+                    self.hidden, next_full = False, 0.0
+            else:
+                ready_at = now + RETURN_S
+                if not self.hidden:
+                    self.hidden = True
+                    if self.trackers:
+                        self._look_away()
             if self._snapshot_wanted.is_set():
                 self._take_snapshot()
             if not self.trackers:
                 self._snapshot_wanted.wait(WINDOW_LOOKUP_S)
+                continue
+            if self.hidden:
+                self._snapshot_wanted.wait(1.0 / self.settings.poll_idle_hz)
                 continue
 
             opened = [t for t in self.trackers if t.is_open]
@@ -198,6 +235,8 @@ class Pipeline(threading.Thread):
                     self._capture_failed = True
                     console.info(f"Screen capture failed ({self.capture.name}): {exc!r}")
             t_frame = time.perf_counter_ns()
+            if not self.in_sight(self.game):
+                continue
             if frame is not None:
                 ox, oy = region[0] - self.client[0], region[1] - self.client[1]
                 self.canvas[oy : oy + frame.shape[0], ox : ox + frame.shape[1]] = frame
