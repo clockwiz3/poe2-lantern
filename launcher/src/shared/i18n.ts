@@ -28,7 +28,7 @@ const ru = {
     waiting: 'Жду игру: снимок делается, пока открыто окно Path of Exile 2.',
     bright: 'Стены читаются лучше, когда линии карты яркие. Это опция Map Transparency в настройках игры.',
     error: {
-      game: 'Окно игры не найдено, снимок не сделан.',
+      game: 'Окно игры не найдено или закрыто другим окном, снимок не сделан.',
       map: 'На снимке не видно ни детонатора, ни ремнантов. Открой большую карту и нажми клавишу ещё раз.',
       crash: 'Не получилось прочитать карту. Подробности в журнале.',
     },
@@ -281,7 +281,7 @@ const en: typeof ru = {
     waiting: 'Waiting for the game: the picture is taken while the Path of Exile 2 window is open.',
     bright: 'Walls are easier to read when the map lines are bright. That is the Map Transparency option of the game.',
     error: {
-      game: 'The game window was not found, no picture taken.',
+      game: 'The game window was not found or another window covers it, no picture taken.',
       map: 'There is no detonator or remnant on the picture. Open the big map and press the key again.',
       crash: 'Could not read the map. See the log for details.',
     },

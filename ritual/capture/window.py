@@ -6,6 +6,8 @@ from dataclasses import dataclass
 from .base import Region
 
 GAME_TITLE = "Path of Exile 2"
+GA_ROOT = 2
+SAMPLES = (8, 5)
 
 
 @dataclass(frozen=True)
@@ -46,6 +48,34 @@ def find_game_window(title: str = GAME_TITLE) -> GameWindow | None:
 
     user32.EnumWindows(on_window, 0)
     return found[0] if found else None
+
+
+def sample_points(client: Region) -> list[tuple[int, int]]:
+    left, top, right, bottom = client
+    cols, rows = SAMPLES
+    return [
+        (left + (right - left) * (2 * c + 1) // (2 * cols), top + (bottom - top) * (2 * r + 1) // (2 * rows))
+        for r in range(rows) for c in range(cols)
+    ]
+
+
+def is_in_sight(game: GameWindow) -> bool:
+    if sys.platform != "win32":
+        return True
+
+    import ctypes
+    from ctypes import wintypes
+
+    user32 = ctypes.windll.user32
+    foreground, from_point, ancestor = user32.GetForegroundWindow, user32.WindowFromPoint, user32.GetAncestor
+    foreground.restype = from_point.restype = ancestor.restype = wintypes.HWND
+    from_point.argtypes = (wintypes.POINT,)
+    ancestor.argtypes = (wintypes.HWND, wintypes.UINT)
+    if foreground() == game.hwnd:
+        return True
+    return all(
+        ancestor(from_point(wintypes.POINT(x, y)), GA_ROOT) == game.hwnd for x, y in sample_points(game.client)
+    )
 
 
 def make_dpi_aware() -> None:
