@@ -8,9 +8,10 @@ import { readConfig, writeConfig } from './config'
 import { Engine } from './engine'
 import { GameLog } from './gameLog'
 import { cachedPrices, catalog, iconLibrary, leagues } from './library'
-import { CONFIG_EXAMPLE, CONFIG_FILE, DATA_DIR, ICON_DIR, IMAGE_DIR, ROUTE_IMAGE } from './paths'
+import { CONFIG_EXAMPLE, CONFIG_FILE, DATA_DIR, ICON_DIR, IMAGE_DIR, ROUTE_IMAGE, WEALTH_FILE } from './paths'
 import { adoptOldData } from './migrate'
 import { Updater } from './updater'
+import { Wealth } from './wealth'
 import { loadPreferences, movePreferences, savePreferences } from './preferences'
 
 const GITHUB = 'https://github.com/clockwiz3/poe2-lantern'
@@ -28,11 +29,12 @@ async function main(): Promise<void> {
   if (moved) movePreferences(prefs)
   let win: BrowserWindow | null = null
   let quitting = false
-  const engine = new Engine(() => prefs.language)
+  const engine = new Engine(() => ({ language: prefs.language, wealth: prefs.sessionStats && prefs.wealth }))
   engine.state.prices = await cachedPrices()
   const updater = new Updater(() => engine.state.game !== null)
 
   const gameLog = new GameLog()
+  const wealth = new Wealth(WEALTH_FILE, () => gameLog.state.session?.start ?? null)
 
   ensureConfig()
   Menu.setApplicationMenu(null)
@@ -142,6 +144,8 @@ async function main(): Promise<void> {
     if (s.status === 'ready') updateTray()
   })
   gameLog.on('state', (s) => send('session', s))
+  engine.on('wealth', (e) => wealth.add(e))
+  wealth.on('state', (s) => send('wealth', s))
   gameLog.follow(prefs.sessionStats, prefs.gameLog)
   updateTray()
 
@@ -179,15 +183,17 @@ async function main(): Promise<void> {
   })
   ipcMain.handle('prefs:get', () => prefs)
   ipcMain.handle('prefs:save', (_e, p: Preferences) => {
-    const translated = p.language !== prefs.language
+    const reads = (x: Preferences) => x.sessionStats && x.wealth
+    const changed = p.language !== prefs.language || reads(p) !== reads(prefs)
     prefs = p
     savePreferences(p)
     gameLog.follow(p.sessionStats, p.gameLog)
     updateTray()
     bindKey()
-    if (translated && engine.active) void engine.restart()
+    if (changed && engine.active) void engine.restart()
   })
   ipcMain.handle('session:get', () => gameLog.state)
+  ipcMain.handle('wealth:get', () => wealth.state)
   ipcMain.handle('session:pick', async () => {
     const options: Electron.OpenDialogOptions = {
       filters: [{ name: 'Client.txt', extensions: ['txt'] }],

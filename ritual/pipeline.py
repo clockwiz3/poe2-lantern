@@ -21,6 +21,7 @@ from .prices import PriceBook
 from .prices.recipes import RecipeBook
 from .seer import SeerTracker
 from .tracker import Tracker
+from .wealth import WealthWatcher
 
 FULL_SEARCH_S = 0.5
 WINDOW_LOOKUP_S = 1.0
@@ -53,6 +54,7 @@ class Pipeline(threading.Thread):
         find_window: Callable[[str], GameWindow | None] | None = None,
         on_combinations: Callable[[str, list[dict], dict], None] | None = None,
         on_snapshot: Callable[[np.ndarray | None], None] | None = None,
+        wealth: WealthWatcher | None = None,
     ):
         super().__init__(name="pipeline", daemon=True)
         self.settings = settings
@@ -68,6 +70,7 @@ class Pipeline(threading.Thread):
         self.recipes = RecipeBook.load() if settings.expedition else None
         self.find_window = find_window or find_game_window
         self.on_snapshot = on_snapshot
+        self.wealth = wealth
         self._snapshot_wanted = threading.Event()
         self._stopping = threading.Event()
         self._capture_failed = False
@@ -193,6 +196,8 @@ class Pipeline(threading.Thread):
                     self._update(tracker, full, t_grab, t_frame)
                 if tracker.is_open:
                     break
+            if full and self.wealth and not any(t.is_open for t in active):
+                self.wealth.update(self.canvas)
             hz = self.settings.poll_open_hz if any(t.is_open for t in active) else self.settings.poll_idle_hz
             delay = 1.0 / hz - (time.perf_counter() - now)
             if delay > 0:

@@ -39,6 +39,8 @@ numbered spots for the explosives.
 
 **Session**, on the first page of the launcher: maps you ran, how long each one took, time in the hideout, deaths
 and maps per hour. It is counted from `Client.txt`, the log that the game writes itself, and can be turned off in Settings.
+Gold and the currency stash tab are read from the screen when you open them, and the page shows how much they changed
+during the session.
 
 ![Launcher](images/home.en.png)
 
@@ -81,7 +83,8 @@ a screenshot of the window.
 Lantern has no accounts, ads or statistics. Screenshots are read in memory and never leave your computer. Only the
 last map picture for the explosives route is saved, in `overlay\cache`, and the log is kept there too.
 For the session page Lantern reads `Client.txt`, the game's own log: areas, deaths and who joined you. That file also holds your chat,
-which Lantern skips. Nothing from it is saved or sent. Lantern connects to:
+which Lantern skips. Nothing from it is saved or sent. Gold and currency counts of the session are kept in `overlay\cache`.
+Lantern connects to:
 
 - [poe.ninja](https://poe.ninja) for prices, leagues and items, and `web.poecdn.com`, Grinding Gear Games'
   image host, for icons

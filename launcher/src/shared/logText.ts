@@ -63,6 +63,10 @@ export function describe(e: LogEntry, t: Messages, repeat = 1): LogLine {
       return line('fail', l.pricesError, e.message)
     case 'icons':
       return line('icons', l.icons, l.iconsNote(e.total, e.added, e.failed))
+    case 'gold':
+      return line('info', l.gold(e.amount.toLocaleString('ru-RU')))
+    case 'stash':
+      return line('info', l.stash, l.stashNote(e.items, e.unread))
     case 'error':
       return line('fail', l.error, e.message)
     case 'text':
@@ -81,6 +85,7 @@ export function toLines(log: readonly LogEntry[], t: Messages): LogLine[] {
     if (key && last && rollKey(last.entry) === key) last.repeat++
     else if (entry.kind === 'combinations' && entry.reason !== 'opened' && last?.entry.kind === 'combinations')
       last.entry = entry
+    else if ((entry.kind === 'gold' || entry.kind === 'stash') && last?.entry.kind === entry.kind) last.entry = entry
     else groups.push({ entry, repeat: 1 })
   }
   return groups.map((g) => describe(g.entry, t, g.repeat))

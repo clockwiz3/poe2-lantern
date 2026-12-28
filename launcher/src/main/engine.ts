@@ -24,7 +24,7 @@ export class Engine extends EventEmitter {
   private restarting = false
   private restartWanted = false
 
-  constructor(private language: () => string) {
+  constructor(private options: () => { language: string; wealth: boolean }) {
     super()
     mkdirSync(join(DATA_DIR, 'logs'), { recursive: true })
     writeFileSync(LOG_FILE, '')
@@ -156,7 +156,8 @@ export class Engine extends EventEmitter {
   private extraArgs(args: string[]): string[] {
     const replay = process.env.RITUAL_REPLAY
     if (args.length) return []
-    return ['--language', this.language(), ...(replay ? ['--replay', replay] : [])]
+    const { language, wealth } = this.options()
+    return ['--language', language, ...(wealth ? ['--wealth'] : []), ...(replay ? ['--replay', replay] : [])]
   }
 
   private finish(code: number): void {
@@ -183,6 +184,7 @@ export class Engine extends EventEmitter {
     const entry = toLog(event)
     if (entry) this.addLog(entry)
     this.setState(reduce(this.state, event))
+    if (event.event === 'gold' || event.event === 'stash') this.emit('wealth', event)
     if (event.event === 'route_map' || event.event === 'route_error') this.emit('snapshot')
   }
 

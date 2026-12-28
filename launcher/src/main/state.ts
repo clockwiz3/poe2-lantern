@@ -80,6 +80,10 @@ export function toLog(e: EngineEvent): LogData | null {
       return { kind: 'combinations', reason: e.reason, rows: e.rows, ms: e.ms }
     case 'route_map':
       return { kind: 'route', remnants: e.remnants.length, charges: e.charges.length }
+    case 'gold':
+      return { kind: 'gold', amount: e.amount }
+    case 'stash':
+      return { kind: 'stash', items: Object.keys(e.items).length, unread: e.unread.length + e.unknown }
     case 'route_error':
       return e.kind === 'crash' ? { kind: 'error', message: e.message ?? '' } : null
     case 'error':
