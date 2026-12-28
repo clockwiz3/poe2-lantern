@@ -188,9 +188,10 @@ start only the last 16 MB are read, about a week of play.
 - **Numbers.** An unclear digit makes the whole number unread, never a guess. Below 1008 pixels of height the
   tab is not read, because digits get lost there. Stacks of 1000 and more have not been seen on a screenshot yet.
 - **Two equal reads.** Values are sent only when two checks half a second apart agree.
-- **History.** A check is kept only if something changed. Changes less than two minutes apart are one stash visit and
-  one row, so an orb taken and put back leaves nothing. A visit where only gold changed makes no row, its gold is
-  added to the next one. The totals compare the first and the latest check.
+- **History.** A check is kept only if something changed. Changes less than two minutes apart are one stash visit.
+  A visit has up to two rows, what was added and what was spent. If exactly as many orbs are put back as were taken,
+  they leave nothing. Anything else added and taken within a visit shows in both rows. Gold goes to the row with the same sign. A visit where only
+  gold changed makes no row, its gold is added to the next one. The totals compare the first and the latest check.
 - **Prices.** All rows use current prices, so a price change does not look like profit.
 - **Limits.** Two currency tabs, or another league in the same session, are taken for the same tab.
 

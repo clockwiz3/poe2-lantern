@@ -28,7 +28,10 @@ test('stash: both checks are valued at the same prices', () => {
   const c = tabChange(s.currency, 100, price)!
   expect(c.now).toBeCloseTo(5.5)
   expect(c.change).toBeCloseTo(2.5)
-  expect(history(s, 100, price)[0].items.map((i) => [i.name, i.count])).toEqual([['Divine Orb', 3], ['Exalted Orb', -50], ['Orb of Chance', -1]])
+  expect(history(s, 100, price).map((r) => r.items.map((i) => [i.name, i.count]))).toEqual([
+    [['Divine Orb', 3]],
+    [['Exalted Orb', -50], ['Orb of Chance', -1]],
+  ])
 })
 
 test('a slot that could not be read is not a loss', () => {
@@ -46,7 +49,7 @@ const min = 60_000
 const story = (gold: [number, number][], tabs: TabCheck[]) =>
   history(gold.reduce((s, [time, amount]) => addGold(s, { time, amount }, 0), tabs.reduce((s, c) => addTab(s, c, 0), empty)), 0, price)
 
-test('history: one stash visit is one row, the latest first', () => {
+test('history: changes of one stash visit are merged, the latest visit first', () => {
   const rows = story(
     [[min, 100], [20 * min, 150], [60 * min, 90]],
     [tab(min, { 'Divine Orb': 5 }), tab(20.5 * min, { 'Divine Orb': 7 }), tab(21 * min, { 'Divine Orb': 7, 'Exalted Orb': 10 }), tab(40 * min, { 'Exalted Orb': 10 })],
@@ -60,6 +63,38 @@ test('history: one stash visit is one row, the latest first', () => {
 
 test('history: something taken and put back in one visit leaves no row', () => {
   expect(story([], [tab(min, { 'Divine Orb': 5 }), tab(9 * min, {}), tab(10 * min, { 'Divine Orb': 5 })])).toEqual([])
+})
+
+test('history: what was added and what was spent in one visit are two rows', () => {
+  const rows = story(
+    [[min, 1000], [10.2 * min, 400]],
+    [
+      tab(min, { 'Divine Orb': 5, 'Exalted Orb': 100 }),
+      tab(10 * min, { 'Divine Orb': 17, 'Exalted Orb': 140 }),
+      tab(11 * min, { 'Divine Orb': 7, 'Exalted Orb': 140 }),
+    ],
+  )
+  expect(rows.map((r) => [r.time / min, r.gain, r.gold, r.items.map((i) => [i.name, i.count])])).toEqual([
+    [11, false, -600, [['Divine Orb', -10]]],
+    [10, true, 0, [['Divine Orb', 12], ['Exalted Orb', 40]]],
+  ])
+})
+
+test('history: an exchange seen by one check is two rows, the gain on top', () => {
+  const rows = story([], [tab(min, { 'Exalted Orb': 300 }), tab(9 * min, { 'Divine Orb': 3 })])
+  expect(rows.map((r) => r.items.map((i) => [i.name, i.count]))).toEqual([[['Divine Orb', 3]], [['Exalted Orb', -300]]])
+})
+
+test('history: divines bought right after spending some do not hide the spending', () => {
+  const rows = story([], [
+    tab(min, { 'Divine Orb': 10, 'Exalted Orb': 600 }),
+    tab(9 * min, { 'Exalted Orb': 600 }),
+    tab(10 * min, { 'Divine Orb': 6 }),
+  ])
+  expect(rows.map((r) => r.items.map((i) => [i.name, i.count]))).toEqual([
+    [['Divine Orb', 6]],
+    [['Divine Orb', -10], ['Exalted Orb', -600]],
+  ])
 })
 
 test('history: gold alone makes no row and is added to the next one', () => {
