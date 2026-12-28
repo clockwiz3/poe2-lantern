@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, watchEffect } from 'vue'
+import { watchEffect } from 'vue'
 import logo from './design/icons/lantern.svg'
 import expeditionIcon from './design/icons/module-expedition.svg?raw'
 import ritualIcon from './design/icons/module-ritual.svg?raw'
@@ -7,18 +7,10 @@ import { t } from './i18n'
 import { module, prefs, tab, update, type Tab } from './store'
 import HomeView from './views/HomeView.vue'
 import LogView from './views/LogView.vue'
-import RouteView from './views/RouteView.vue'
 import SettingsView from './views/SettingsView.vue'
 
 const api = window.ritual
-const tabs = computed<Tab[]>(() =>
-  module.value === 'expedition' ? ['home', 'route', 'settings', 'log'] : ['home', 'settings', 'log'],
-)
-
-function showRitual() {
-  module.value = 'ritual'
-  if (tab.value === 'route') tab.value = 'home'
-}
+const tabs: Tab[] = ['home', 'settings', 'log']
 
 watchEffect(() => (document.documentElement.lang = prefs.value.language))
 </script>
@@ -38,12 +30,11 @@ watchEffect(() => (document.documentElement.lang = prefs.value.language))
     </header>
     <div class="ln-body">
       <nav class="ln-rail" :aria-label="t.modules">
-        <button class="ln-module" :aria-pressed="module === 'ritual'" @click="showRitual"><span class="module-icon" v-html="ritualIcon" />{{ t.module }}</button>
+        <button class="ln-module" :aria-pressed="module === 'ritual'" @click="module = 'ritual'"><span class="module-icon" v-html="ritualIcon" />{{ t.module }}</button>
         <button class="ln-module" :aria-pressed="module === 'expedition'" @click="module = 'expedition'"><span class="module-icon" v-html="expeditionIcon" />{{ t.expedition.module }}</button>
         <div v-for="n in 2" :key="n" class="ln-slot" />
       </nav>
       <HomeView v-if="tab === 'home'" @log="tab = 'log'" @settings="tab = 'settings'" />
-      <RouteView v-else-if="tab === 'route'" @settings="tab = 'settings'" />
       <SettingsView v-else-if="tab === 'settings'" />
       <LogView v-else />
     </div>

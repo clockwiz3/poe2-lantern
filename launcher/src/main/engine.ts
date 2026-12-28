@@ -4,7 +4,7 @@ import { appendFile, existsSync, mkdirSync, readFileSync, writeFileSync } from '
 import { join } from 'node:path'
 import { messages } from '../shared/i18n'
 import { describe, lineToText } from '../shared/logText'
-import type { EngineEvent, EngineState, LogData, LogEntry, RouteRequest } from '../shared/types'
+import type { EngineEvent, EngineState, LogData, LogEntry } from '../shared/types'
 import { readConfig } from './config'
 import { CONFIG_FILE, DATA_DIR, engineCommand, ICON_DIR } from './paths'
 import { initialState, lineSplitter, reduce, toLog } from './state'
@@ -16,7 +16,6 @@ const STOP_TIMEOUT_MS = 4000
 export class Engine extends EventEmitter {
   state: EngineState = initialState()
   log: LogEntry[] = []
-  route: RouteRequest | null = null
   private nextId = 1
   private child: ChildProcessWithoutNullStreams | null = null
   private task: Promise<unknown> = Promise.resolve()
@@ -45,10 +44,7 @@ export class Engine extends EventEmitter {
   async start(): Promise<void> {
     if (this.running) return
     if (!Engine.iconsInstalled() && !(await this.downloadIcons())) return
-    this.route = null
-    const { keyTaken } = this.state.route
-    const fresh = initialState()
-    this.setState({ ...fresh, phase: 'starting', prices: this.state.prices, route: { ...fresh.route, keyTaken } })
+    this.setState({ ...initialState(), phase: 'starting', prices: this.state.prices })
     this.addLog({ kind: 'start', threshold: currentThreshold() })
     this.task = this.launch([]).then((code) => this.finish(code))
   }
@@ -77,25 +73,6 @@ export class Engine extends EventEmitter {
 
   refreshPrices(): void {
     this.child?.stdin.write('refresh\n')
-  }
-
-  takeSnapshot(): void {
-    this.child?.stdin.write('snapshot\n')
-  }
-
-  planRoute(request: RouteRequest): void {
-    this.route = request
-    this.child?.stdin.write(`route ${JSON.stringify(request)}\n`)
-  }
-
-  resetRoute(): void {
-    this.route = null
-    this.child?.stdin.write('route_reset\n')
-    this.setState({ ...this.state, route: { ...this.state.route, map: null, plan: null, error: null } })
-  }
-
-  setKeyTaken(keyTaken: boolean): void {
-    if (keyTaken !== this.state.route.keyTaken) this.setState({ ...this.state, route: { ...this.state.route, keyTaken } })
   }
 
   async updateIcons(): Promise<void> {
@@ -185,7 +162,6 @@ export class Engine extends EventEmitter {
     if (entry) this.addLog(entry)
     this.setState(reduce(this.state, event))
     if (event.event === 'gold' || event.event === 'stash') this.emit('wealth', event)
-    if (event.event === 'route_map' || event.event === 'route_error') this.emit('snapshot')
   }
 
   private setState(s: EngineState): void {

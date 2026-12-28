@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, toRaw, watch } from 'vue'
-import { acceleratorFor } from '../../../shared/route'
 import type { OverlayConfig, Unit } from '../../../shared/types'
 import ItemPicker from '../components/ItemPicker.vue'
 import { t } from '../i18n'
@@ -52,20 +51,6 @@ const iconPercent = computed(() => {
   return p ? `${Math.round((100 * p.done) / p.total)}%` : '…'
 })
 
-function setKey(e: KeyboardEvent) {
-  if (e.code === 'Tab') return
-  e.preventDefault()
-  const routeKey = e.code === 'Backspace' || e.code === 'Delete' ? '' : acceleratorFor(e)
-  if (routeKey !== null) void savePrefs({ routeKey })
-}
-
-function setRadius(e: Event) {
-  const input = e.target as HTMLInputElement
-  const n = Number(input.value)
-  if (n >= 10 && n <= 200) void savePrefs({ routeRadius: n })
-  else input.value = String(prefs.value.routeRadius)
-}
-
 watch(form, async () => {
   if (!valid.value || JSON.stringify(form.value) === JSON.stringify(config.value)) return
   error.value = ''
@@ -92,17 +77,6 @@ watch(form, async () => {
             <select id="expedition-currency" v-model="form.expeditionCurrency" class="ln-field">
               <option v-for="c in currencies" :key="c" :value="c">{{ t.set.currencies[c] }}</option>
             </select>
-          </div>
-        </section>
-        <section class="ln-card">
-          <h3>{{ t.route.settings }}</h3>
-          <div class="ln-row">
-            <label for="route-key">{{ t.route.key }}<span class="ln-hint">{{ engine.route.keyTaken ? t.route.keyTaken(prefs.routeKey) : t.route.keyHint }}</span></label>
-            <input id="route-key" class="ln-field" readonly :value="prefs.routeKey || t.route.keyEmpty" @keydown="setKey" />
-          </div>
-          <div class="ln-row">
-            <label for="route-radius">{{ t.route.radius }}<span class="ln-hint">{{ t.route.radiusHint }}</span></label>
-            <div class="ln-inline ln-muted"><input id="route-radius" class="ln-field ln-field--short" type="number" min="10" max="200" :value="prefs.routeRadius" @change="setRadius" />%</div>
           </div>
         </section>
       </div>

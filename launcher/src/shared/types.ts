@@ -44,65 +44,6 @@ export interface Prices {
   rates: Record<string, number>
 }
 
-export type RouteRole = 'maybe' | 'must' | 'first' | 'last' | 'avoid' | 'skip'
-
-export type Point = [number, number]
-
-export interface RouteMark {
-  x: number
-  y: number
-  role: RouteRole
-}
-
-export interface RouteMap {
-  id: number
-  at: number
-  fresh: boolean
-  width: number
-  height: number
-  zoom: number
-  remnants: Point[]
-  start: Point | null
-  charges: Point[]
-}
-
-export interface RouteRequest {
-  id: number
-  at: number
-  request: number
-  remnants: RouteMark[]
-  start: Point | null
-  charges: Point[]
-  walls: Point[][]
-  total: number
-  range: number | null
-  radius: number
-}
-
-export type RouteProblem = 'start' | 'walls' | 'blocked' | 'order' | 'charges'
-
-export interface RoutePlan {
-  request: number
-  problem: RouteProblem | null
-  range?: number
-  measured?: boolean
-  blast?: number
-  placed?: Point[]
-  legs?: Point[][]
-  points?: Point[]
-  hit?: number[]
-  blocked?: number[]
-  needed?: number | null
-  left?: number
-}
-
-export interface RouteState {
-  map: RouteMap | null
-  plan: RoutePlan | null
-  error: 'game' | 'map' | 'crash' | null
-  keyTaken: boolean
-}
-
 export type VisitKind = 'map' | 'safe' | 'other'
 
 export interface Visit {
@@ -150,7 +91,6 @@ export interface EngineState {
   pricesLoading: boolean
   iconProgress: { done: number; total: number } | null
   combinationsOpen: boolean
-  route: RouteState
 }
 
 export type RollReason = 'opened' | 'reroll' | 'change' | 'prices'
@@ -167,7 +107,6 @@ export type LogData =
   | ({ kind: 'roll'; reason: RollReason } & Roll)
   | { kind: 'closed' }
   | ({ kind: 'combinations'; reason: 'opened' | 'scroll' | 'prices' } & CombinationList)
-  | { kind: 'route'; remnants: number; charges: number }
   | { kind: 'gold'; amount: number }
   | { kind: 'stash'; items: number; unread: number }
   | { kind: 'error'; message: string }
@@ -184,9 +123,6 @@ export type EngineEvent =
   | { event: 'closed' }
   | ({ event: 'combinations'; reason: 'opened' | 'scroll' | 'prices' } & CombinationList)
   | { event: 'combinations_closed' }
-  | ({ event: 'route_map' } & RouteMap)
-  | ({ event: 'route_plan' } & RoutePlan)
-  | { event: 'route_error'; kind: 'game' | 'map' | 'crash'; message?: string }
   | { event: 'gold'; amount: number }
   | { event: 'stash'; tab: 'currency'; items: Record<string, number>; unread: string[]; unknown: number }
   | { event: 'icons_progress'; done: number; total: number; failed: number }
@@ -217,9 +153,6 @@ export interface Preferences {
   startOverlay: boolean
   launchAtLogin: boolean
   closeToTray: boolean
-  routeKey: string
-  routeCharges: number
-  routeRadius: number
   sessionStats: boolean
   wealth: boolean
   gameLog: string
@@ -267,11 +200,6 @@ export interface Api {
   checkUpdate(): Promise<void>
   downloadUpdate(): Promise<void>
   installUpdate(): Promise<void>
-  getRoute(): Promise<RouteRequest | null>
-  planRoute(r: RouteRequest): Promise<void>
-  resetRoute(): Promise<void>
-  onPage(cb: (page: 'route') => void): void
-  getPage(): Promise<'route' | null>
   getSession(): Promise<SessionState>
   onSession(cb: (s: SessionState) => void): void
   pickGameLog(): Promise<string | null>

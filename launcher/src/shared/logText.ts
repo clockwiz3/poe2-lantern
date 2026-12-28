@@ -45,8 +45,6 @@ export function describe(e: LogEntry, t: Messages, repeat = 1): LogLine {
         module: 'expedition', ms: e.ms, items: e.rows.map(asItem).sort(byPrice),
       })
     }
-    case 'route':
-      return line('list', l.route, l.routeNote(e.remnants, e.charges), { module: 'expedition' })
     case 'closed':
       return line('info', l.closed, '', { module: 'ritual' })
     case 'start':

@@ -112,7 +112,7 @@ def test_the_world_map_is_noticed(height):
 
 @pytest.mark.parametrize("name", [
     "closed_fullscreen_1440p.png", "open_with_inventory_1440p.png", "seer_1440p.png",
-    "route/map_1440p.png", "route/before_1440p.png", "route/placed_1440p.png"])
+    "big_map/map_1440p.png", "big_map/before_1440p.png", "big_map/placed_1440p.png"])
 def test_other_screens_are_not_the_world_map(name):
     frame = img(name)
     assert frame.shape[1] > 2500
