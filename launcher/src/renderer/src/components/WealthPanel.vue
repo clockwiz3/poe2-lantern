@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { goldChange, history, tabChange } from '../../../shared/wealth'
+import { goldChange, history, itemChange, tabChange } from '../../../shared/wealth'
 import { t } from '../i18n'
 import { priceLabel } from '../money'
 import { config, divs, engine, icons, prefs, wealth } from '../store'
@@ -18,12 +18,14 @@ const tone = (n: number) => (n > 0 ? 'up' : n < 0 ? 'down' : '')
 const hhmm = (at: number) => new Date(at).toLocaleTimeString(prefs.value.language, { hour: '2-digit', minute: '2-digit', hour12: false })
 const tier = (name: string) => (name.startsWith('Greater ') ? 'II' : name.startsWith('Perfect ') ? 'III' : '')
 
+const divines = (n: number) => `${number(n)} div`
 const totals = computed(() => {
+  const tab = tabChange(wealth.value.currency, props.start, price)
   const all = [
-    { name: t.value.session.currency, text: money, ...tabChange(wealth.value.currency, props.start, price) },
-    { name: t.value.session.gold, text: number, ...goldChange(wealth.value.gold, props.start) },
+    { name: t.value.session.currency, text: divines, ...itemChange(wealth.value.currency, props.start, 'Divine Orb'), whole: tab },
+    { name: t.value.session.gold, text: number, ...goldChange(wealth.value.gold, props.start), whole: null },
   ]
-  return all.some((c) => c.now !== undefined) ? all : []
+  return all.some((c) => c.now !== undefined || c.whole) ? all : []
 })
 const rows = computed(() => history(wealth.value, props.start, price))
 const all = ref(false)
@@ -46,6 +48,10 @@ const hint = computed(() => {
             {{ c.now === undefined ? '…' : c.text(c.now) }}
             <span v-if="c.change" :class="tone(c.change)">{{ signed(c.change, c.text) }}</span>
           </dd>
+          <dd v-if="c.whole" class="whole">
+            {{ t.session.wholeTab(money(c.whole.now)) }}
+            <span v-if="c.whole.change" :class="tone(c.whole.change)">{{ signed(c.whole.change, money) }}</span>
+          </dd>
         </div>
       </dl>
       <template v-if="rows.length">
@@ -58,8 +64,7 @@ const hint = computed(() => {
         <template v-for="r in shown" :key="r.time">
           <button
             class="row"
-            :disabled="!r.items.length"
-            :aria-expanded="r.items.length ? open === r.time : undefined"
+            :aria-expanded="open === r.time"
             @click="open = open === r.time ? null : r.time"
           >
             <span class="time">{{ hhmm(r.time) }}</span>
@@ -70,9 +75,8 @@ const hint = computed(() => {
                 {{ signed(i.count, number) }}
               </span>
               <span v-if="r.items.length > ICONS" class="dim">{{ t.session.more(r.items.length - ICONS) }}</span>
-              <span v-if="!r.items.length" class="dim">{{ t.session.onlyGold }}</span>
             </span>
-            <span class="sum total" :class="tone(r.div)">{{ r.items.length ? signed(r.div, money) : '' }}</span>
+            <span class="sum total" :class="tone(r.div)">{{ signed(r.div, money) }}</span>
             <span class="sum">{{ r.gold ? signed(r.gold, number) : '' }}</span>
           </button>
           <template v-if="open === r.time">
@@ -102,13 +106,14 @@ const hint = computed(() => {
 .totals > div + div { border-left: 1px solid var(--ln-line); }
 .totals dt { color: var(--ln-text-muted); font-size: var(--ln-size-hint); }
 .totals dd { margin: 0; font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.totals dd span { margin-left: 6px; font-size: var(--ln-size-body); font-weight: 500; }
+.totals dd span { white-space: nowrap; margin-left: 6px; font-size: var(--ln-size-body); font-weight: 500; }
+.totals .whole { color: var(--ln-text-muted); font-size: var(--ln-size-hint); font-weight: 400; }
+.whole span { font-size: inherit !important; }
 
 .row { display: grid; grid-template-columns: 84px minmax(0, 1fr) 96px 108px; width: 100%; min-height: 48px; padding: 0; border: 0; border-top: 1px solid var(--ln-line); background: none; color: var(--ln-text); font: inherit; text-align: left; }
 .row > span { display: flex; align-items: center; }
-button.row { cursor: pointer; opacity: 1 !important; }
-button.row:disabled { cursor: default; }
-button.row:not(:disabled):hover, button.row[aria-expanded='true'] { background: var(--ln-panel); }
+button.row { cursor: pointer; }
+button.row:hover, button.row[aria-expanded='true'] { background: var(--ln-panel); }
 .head { min-height: 30px; font-size: 12.5px; }
 .head > span, .time, .dim { color: var(--ln-text-dim) !important; }
 .time { padding-left: 20px; border-right: 1px solid var(--ln-line); background: var(--ln-gutter); }

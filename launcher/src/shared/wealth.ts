@@ -83,6 +83,15 @@ export function tabChange(checks: TabCheck[], start: number, price: Price): Chan
   return { time: last.time, now, change }
 }
 
+export function itemChange(checks: TabCheck[], start: number, name: string): Change | null {
+  const all = checks.filter((c) => c.time >= start)
+  const last = all.at(-1)
+  if (!last || last.unread.includes(name)) return null
+  const now = last.items[name] ?? 0
+  const known = all.length > 1 && !all[0].unread.includes(name)
+  return { time: last.time, now, change: known ? now - (all[0].items[name] ?? 0) : null }
+}
+
 interface Step {
   time: number
   gold: number
@@ -96,9 +105,6 @@ function merge(a: Step, b: Step): Step {
   return { time: b.time, gold: a.gold + b.gold, items }
 }
 
-const changed = (s: Step) => s.gold !== 0 || s.items.length > 0
-const onlyGold = (a: Step, b: Step) => !a.items.length && !b.items.length && a.gold > 0 === b.gold > 0
-
 export function history(s: WealthState, start: number, price: Price): Entry[] {
   const gold = s.gold.filter((c) => c.time >= start)
   const tabs = s.currency.filter((c) => c.time >= start)
@@ -107,16 +113,18 @@ export function history(s: WealthState, start: number, price: Price): Entry[] {
     ...tabs.slice(1).map((c, i) => ({ time: c.time, gold: 0, items: counts(tabs[i], c) })),
   ]
   const visits: Step[] = []
-  for (const step of steps.filter(changed).sort((a, b) => a.time - b.time)) {
+  for (const step of steps.filter((s) => s.gold || s.items.length).sort((a, b) => a.time - b.time)) {
     const last = visits.at(-1)
     if (last && step.time - last.time <= VISIT_MS) visits[visits.length - 1] = merge(last, step)
     else visits.push(step)
   }
   const rows: Step[] = []
-  for (const visit of visits.filter(changed)) {
-    const last = rows.at(-1)
-    if (last && onlyGold(last, visit)) rows[rows.length - 1] = merge(last, visit)
-    else rows.push(visit)
+  let carried = 0
+  for (const visit of visits) {
+    carried += visit.gold
+    if (!visit.items.length) continue
+    rows.push({ ...visit, gold: carried })
+    carried = 0
   }
   return rows.reverse().map((row) => {
     const items = row.items.map((i) => ({ ...i, div: i.count * price(i.name) })).sort((a, b) => Math.abs(b.div) - Math.abs(a.div))
