@@ -57,6 +57,7 @@ class Settings:
     show_deferred: bool = False
     min_listings: int = 3
     expedition: bool = True
+    rumours: bool = True
     expedition_currency: str = "auto"
     language: str = "en"
 
@@ -125,13 +126,16 @@ def load_settings(path: Path | None) -> Settings:
         s.highlight = (float(th["highlight_div"]), "div")
     expedition = raw.get("expedition") or {}
     if not isinstance(expedition, dict):
-        raise ConfigError("expedition must have the keys enabled and show_currency")
-    unknown = set(expedition) - {"enabled", "show_currency"}
+        raise ConfigError("expedition must have the keys enabled, rumours and show_currency")
+    unknown = set(expedition) - {"enabled", "rumours", "show_currency"}
     if unknown:
         raise ConfigError(f"unknown expedition keys: {sorted(unknown)}")
     s.expedition = expedition.get("enabled", True)
     if not isinstance(s.expedition, bool):
         raise ConfigError("expedition.enabled must be true or false")
+    s.rumours = expedition.get("rumours", True)
+    if not isinstance(s.rumours, bool):
+        raise ConfigError("expedition.rumours must be true or false")
     s.expedition_currency = str(expedition.get("show_currency", "auto"))
     hz = raw.get("poll_hz") or {}
     s.poll_idle_hz = float(hz.get("idle", s.poll_idle_hz))

@@ -39,6 +39,7 @@ ritual/            the overlay (Python)
   seer.py          Nameless Seer: prices of the uniques on offer
   wealth.py        gold and the currency stash tab for the session page
   expedition.py    Expedition: scrolling, the best reward, what to show
+  rumours.py       Expedition: tiers of the island rumours on the world map
   route/           Expedition: reads the big map and plans the explosives
   prices/          poe.ninja client and local cache
   overlay/         transparent click-through window (PySide6)
@@ -223,6 +224,22 @@ match their real pictures. Replace the two pictures when a real screenshot turns
 - **Time in the log.** For Expedition it runs from the last look at the screen without the list to the
   first drawn price, so waiting and drawing are included.
 
+## Island rumours
+
+`data/rumours/rumours.json` lists the 20 rumours in English and Russian, their island and tier. `rated` keeps what
+each of the `sources` says, in the same order. `tier` is their median, except for the three F ones, which were set by
+hand. `boss` is shown after the letter. With `name_only` the boss is shown without a tier: people go to Uhtred for one drop
+only, the Depleted Mana Rune for Runeseeker's Call.
+
+- **Finding the panel.** It can be anywhere on the world map, so both ends of its title bar are searched for on the
+  whole screen: 30 times a second while the gilded World banner is visible at the top, otherwise twice a second.
+  While the panel is open, only the area around it is checked.
+- **Reading.** The handwritten font of the game is not available, so each line is compared with the same rumour
+  written in similar free fonts, word by word. `python scripts/build_rumours.py` rebuilds these samples in
+  `shapes.npz` and prints how well a font it has not seen is read. Run it after changing a text.
+- **Not sure.** A line gets `?` when no rumour fits clearly better than the others.
+- **Tested on.** Five English rumours from real screenshots. No Russian screenshot yet.
+
 ## Threads
 
 `ritual/__init__.py` limits OpenBLAS to one thread. The matrices are small, and with several threads the
@@ -265,6 +282,7 @@ Everything on the settings screen is stored in `config.yaml`. A few options live
 | `capture_backend` | `auto`, `dxgi`, `winrt`, `mss` or `window` |
 | `show_deferred` | Show prices on deferred items, without an outline and at any price |
 | `expedition.enabled`, `expedition.show_currency` | The Expedition module: on or off, and the currency of its prices |
+| `expedition.rumours` | Tiers of the island rumours on the world map |
 | `show_in_screenshots` | Make the outlines visible to screenshots and recordings. Needs `capture_backend` `auto` or `window` |
 | `poll_hz` | How often to look at the screen while the window is closed and open |
 

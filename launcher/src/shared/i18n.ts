@@ -16,6 +16,8 @@ const ru = {
     turnOn: 'Включить в настройках',
     enabled: 'Показывать цены наград',
     enabledHint: 'Рядом со списком Runeshape Combinations',
+    rumours: 'Показывать тир слухов',
+    rumoursHint: 'Буква от S до F рядом со слухом об острове на карте мира',
   },
   route: {
     title: 'Маршрут взрывчатки',
@@ -268,6 +270,8 @@ const en: typeof ru = {
     turnOn: 'Turn on in Settings',
     enabled: 'Show reward prices',
     enabledHint: 'Next to the Runeshape Combinations list',
+    rumours: 'Show rumour tiers',
+    rumoursHint: 'A letter from S to F next to each island rumour on the world map',
   },
   route: {
     title: 'Explosives route',

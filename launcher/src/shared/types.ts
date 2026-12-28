@@ -208,6 +208,7 @@ export interface OverlayConfig {
   showInScreenshots: boolean
   refreshMinutes: number
   expedition: boolean
+  rumours: boolean
   expeditionCurrency: Currency
 }
 

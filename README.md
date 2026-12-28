@@ -26,6 +26,11 @@ get an outline and a price, and after a reroll everything updates by itself.
 - Rewards are recognised by their runes, so the game can be in any language
 - Random items, skill gems and uniques "of a type" are marked "no price"
 
+On the world map every island rumour of Uncharted Waters gets a tier from S to F, each in its own colour, and the
+name of the boss if there is one. The tiers come from five public tier lists and the author's own experience, so they
+are an opinion, not a price. Stardrinker shows **Uhtred** instead of a letter: he is worth it only for the Depleted
+Mana Rune, which becomes Runeseeker's Call.
+
 It also plans the explosives. Open the big map, press **F7**, and the Route page shows a picture of the map with
 numbered spots for the explosives.
 

@@ -11,6 +11,15 @@ from .model import Highlight
 CANDLE = QColor("#F5B83D")
 INK = QColor("#111B1D")
 PAPER = QColor("#E9F0EC")
+TONES = {
+    "S": (CANDLE, INK),
+    "A": (QColor("#74C7A5"), INK),
+    "B": (QColor("#86CBE6"), INK),
+    "C": (QColor("#9DB3B2"), INK),
+    "D": (QColor("#47636A"), PAPER),
+    "F": (QColor("#FF8F80"), INK),
+    "special": (QColor("#C3A6F2"), INK),
+}
 BORDER = 3.0
 TAG_FONT = (14, 12)
 FONT_FILE = Path(__file__).parent / "fonts" / "Onest-SemiBold.ttf"
@@ -36,9 +45,10 @@ def _paint_side_tags(p: QPainter, highlights: list[Highlight], scale: float) -> 
         tag = QRectF(x0, y0, width, y1 - y0)
         p.setFont(font)
         p.setPen(Qt.PenStyle.NoPen)
-        p.setBrush(INK if h.price_only else CANDLE)
+        back, text = TONES.get(h.tone) or ((INK, PAPER) if h.price_only else (CANDLE, INK))
+        p.setBrush(back)
         p.drawRoundedRect(tag, 4, 4)
-        p.setPen(PAPER if h.price_only else INK)
+        p.setPen(text)
         p.drawText(tag, Qt.AlignmentFlag.AlignCenter, h.label)
 
 
@@ -92,5 +102,5 @@ def warm_up() -> None:
     image = QImage(64, 64, QImage.Format.Format_ARGB32_Premultiplied)
     p = QPainter(image)
     paint_highlights(p, [Highlight((0, 0, 64, 64), "0.123456789 div ex c ~"),
-                         Highlight((0, 0, 64, 64), "0.123456789 div ex c ~-?↑↓", tag=(0, 0, 64, 30))])
+                         Highlight((0, 0, 64, 64), "0.123456789 div ex c ~-?↑↓·", tag=(0, 0, 64, 30))])
     p.end()

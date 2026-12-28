@@ -32,6 +32,7 @@ export function readConfig(yaml: string): OverlayConfig {
     showInScreenshots: raw.show_in_screenshots === true,
     refreshMinutes: Number(raw.refresh_minutes ?? 30),
     expedition: raw.expedition?.enabled !== false,
+    rumours: raw.expedition?.rumours !== false,
     expeditionCurrency: currency(raw.expedition?.show_currency),
   }
 }
@@ -55,6 +56,7 @@ export function writeConfig(yaml: string, c: OverlayConfig): string {
   set(['show_in_screenshots'], c.showInScreenshots)
   if (!doc.get('expedition')) doc.delete('expedition')
   set(['expedition', 'enabled'], c.expedition)
+  set(['expedition', 'rumours'], c.rumours)
   set(['expedition', 'show_currency'], c.expeditionCurrency)
   const backend = doc.get('capture_backend')
   if (c.showInScreenshots && backend && backend !== 'window') set(['capture_backend'], 'auto')

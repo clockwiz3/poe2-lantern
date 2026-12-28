@@ -8,7 +8,7 @@ test('reads the shipped example', () => {
   expect(readConfig(example)).toEqual({
     threshold: 10, unit: 'chaos', league: 'auto', currency: 'auto',
     watch: ['Omen of Light'], ignore: [], showDeferred: false, showInScreenshots: false, refreshMinutes: 30,
-    expedition: true, expeditionCurrency: 'auto',
+    expedition: true, rumours: true, expeditionCurrency: 'auto',
   })
 })
 
@@ -19,7 +19,7 @@ test('saving without changes keeps the file, comments included', () => {
 })
 
 test('changes survive a round trip and keep unknown keys', () => {
-  const c = { ...readConfig(example), threshold: 0.5, unit: 'div' as const, showDeferred: true, expedition: false, ignore: ["Coward's Legacy"], watch: [] }
+  const c = { ...readConfig(example), threshold: 0.5, unit: 'div' as const, showDeferred: true, expedition: false, rumours: false, ignore: ["Coward's Legacy"], watch: [] }
   const out = writeConfig(example, c)
   expect(readConfig(out)).toEqual(c)
   expect(out).toContain('min_listings: 3')

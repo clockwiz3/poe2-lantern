@@ -17,4 +17,5 @@ show_deferred: false
 min_listings: 3
 expedition:
   enabled: true
+  rumours: true
   show_currency: auto

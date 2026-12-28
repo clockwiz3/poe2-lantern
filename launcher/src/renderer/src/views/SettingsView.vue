@@ -86,6 +86,7 @@ watch(form, async () => {
         <section class="ln-card">
           <h3>{{ t.set.highlight }}</h3>
           <label class="ln-row ln-row--toggle"><span>{{ t.expedition.enabled }}<span class="ln-hint">{{ t.expedition.enabledHint }}</span></span><input v-model="form.expedition" class="ln-toggle" type="checkbox" /></label>
+          <label class="ln-row ln-row--toggle"><span>{{ t.expedition.rumours }}<span class="ln-hint">{{ t.expedition.rumoursHint }}</span></span><input v-model="form.rumours" class="ln-toggle" type="checkbox" /></label>
           <div class="ln-row">
             <label for="expedition-currency">{{ t.set.currency }}</label>
             <select id="expedition-currency" v-model="form.expeditionCurrency" class="ln-field">
