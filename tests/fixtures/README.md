@@ -25,6 +25,8 @@ not covered by the licence of the code. Hide chat and player names before adding
 | route/map_1440p.png | Big map with bright lines, before any explosive; the chat line over its left edge is blacked out |
 | route/before_1440p.png | Big map with the default Map Transparency |
 | route/placed_1440p.png | The same map from another spot with three explosives placed; the red lines were drawn by hand |
+| rumours_two_1440p.png | Uncharted Waters panel with two rumours, cropped to the panel |
+| rumours_three_1440p.png | World map with three rumours; the chat and the bottom of the screen are blacked out |
 | options_ui.png | Game UI options (no global UI scale slider) |
 
 Expected results for tests will live next to each image as `<name>.yaml`.

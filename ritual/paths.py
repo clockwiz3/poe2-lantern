@@ -10,6 +10,7 @@ RESOURCES = Path(getattr(sys, "_MEIPASS", _REPO))
 DATA = Path(os.environ.get("RITUAL_DATA_DIR") or _REPO)
 
 ANCHOR_DIR = RESOURCES / "data" / "anchors"
+RUMOUR_DIR = RESOURCES / "data" / "rumours"
 CONFIG_FILE = DATA / "config.yaml"
 ICON_DIR = DATA / "data" / "icons"
 CACHE_DIR = DATA / "cache"

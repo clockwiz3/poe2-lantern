@@ -55,6 +55,7 @@ def check() -> int:
     from .detect import FavoursDetector
     from .detect.combinations import CombinationsDetector, RuneReader
     from .detect.digits import StackDigits
+    from .detect.rumours import RumourReader, RumoursDetector
     from .detect.stash import SLOTS_FILE, GoldReader
     from .prices.ninja import ssl_context
     from .prices.recipes import RecipeBook
@@ -67,6 +68,8 @@ def check() -> int:
     RecipeBook.load()
     MapReader()
     StackDigits()
+    RumoursDetector(1440)
+    RumourReader()
     GoldReader()
     SLOTS_FILE.read_text(encoding="utf-8")
     ssl_context()

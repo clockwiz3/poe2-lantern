@@ -2,6 +2,7 @@
 
 ## Next
 
+- Expedition shows a tier from S to D next to every island rumour on the world map
 - Expedition plans where to place the explosives: open the big map, press F7, choose which remnants to blow up
   first, last or never, and Lantern shows the route and how many explosives it takes
 - The overview shows your session instead of the last roll: maps, time in them and in the hideout, deaths and

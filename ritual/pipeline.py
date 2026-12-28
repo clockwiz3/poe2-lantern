@@ -14,11 +14,13 @@ from .config import Settings
 from .detect.anchor import FavoursDetector
 from .detect.combinations import CombinationsDetector, RuneReader
 from .detect.items import ItemRecognizer
+from .detect.rumours import RumourReader, RumoursDetector
 from .detect.seer import SeerDetector
 from .expedition import ExpeditionTracker
 from .overlay.model import Highlight
 from .prices import PriceBook
 from .prices.recipes import RecipeBook
+from .rumours import RumoursTracker
 from .seer import SeerTracker
 from .tracker import Tracker
 from .wealth import WealthWatcher
@@ -67,6 +69,7 @@ class Pipeline(threading.Thread):
         self.on_report = on_report
         self.on_combinations = on_combinations
         self.runes = RuneReader() if settings.expedition else None
+        self.rumours = RumourReader() if settings.rumours else None
         self.recipes = RecipeBook.load() if settings.expedition else None
         self.find_window = find_window or find_game_window
         self.on_snapshot = on_snapshot
@@ -76,7 +79,7 @@ class Pipeline(threading.Thread):
         self._capture_failed = False
         self.client: tuple[int, int, int, int] | None = None
         self.game_hwnd: int | None = None
-        self.trackers: list[Tracker | ExpeditionTracker] = []
+        self.trackers: list[Tracker | ExpeditionTracker | RumoursTracker] = []
         self.canvas: np.ndarray | None = None
 
     def stop(self) -> None:
@@ -126,6 +129,10 @@ class Pipeline(threading.Thread):
                     CombinationsDetector.for_client(w, h), self.runes, self.recipes, self.settings,
                     self.prices, clock=time.perf_counter_ns,
                 ))
+            if self.rumours:
+                self.trackers.append(RumoursTracker(
+                    RumoursDetector.for_client(w, h), self.rumours, clock=time.perf_counter_ns,
+                ))
         self.on_game_rect(client)
 
     def _region(self, trackers: list, full: bool) -> tuple[int, int, int, int]:
@@ -173,7 +180,7 @@ class Pipeline(threading.Thread):
 
             opened = [t for t in self.trackers if t.is_open]
             full = not opened and now >= next_full
-            active = opened or [t for t in self.trackers if full or not isinstance(t, SeerTracker)]
+            active = opened or [t for t in self.trackers if full or not isinstance(t, (SeerTracker, RumoursTracker))]
             if full:
                 next_full = now + FULL_SEARCH_S
             region = self._region(active, full)
@@ -190,12 +197,18 @@ class Pipeline(threading.Thread):
                 ox, oy = region[0] - self.client[0], region[1] - self.client[1]
                 self.canvas[oy : oy + frame.shape[0], ox : ox + frame.shape[1]] = frame
             for tracker in active:
-                waiting = tracker.is_open and (
-                    self.prices() is not tracker.book or not getattr(tracker, "settled", True))
+                was_open = tracker.is_open
+                if isinstance(tracker, RumoursTracker):
+                    waiting = was_open and not tracker.settled
+                else:
+                    waiting = was_open and (
+                        self.prices() is not tracker.book or not getattr(tracker, "settled", True))
                 if frame is not None or waiting:
                     self._update(tracker, full, t_grab, t_frame)
                 if tracker.is_open:
                     break
+                if was_open and isinstance(tracker, RumoursTracker):
+                    next_full = 0.0
             if full and self.wealth and not any(t.is_open for t in active):
                 self.wealth.update(self.canvas)
             hz = self.settings.poll_open_hz if any(t.is_open for t in active) else self.settings.poll_idle_hz
@@ -203,12 +216,14 @@ class Pipeline(threading.Thread):
             if delay > 0:
                 self._stopping.wait(delay)
 
-    def _update(self, tracker: Tracker | ExpeditionTracker, full: bool, t_grab: int, t_frame: int) -> None:
+    def _update(self, tracker: Tracker | ExpeditionTracker | RumoursTracker, full: bool, t_grab: int, t_frame: int) -> None:
         result = tracker.update(self.canvas, allow_search=full)
         tm = tracker.timings
         expedition = isinstance(tracker, ExpeditionTracker)
+        module = ("expedition" if expedition else "seer" if isinstance(tracker, SeerTracker)
+                  else "rumours" if isinstance(tracker, RumoursTracker) else "ritual")
         record = {
-            "module": "expedition" if expedition else "seer" if isinstance(tracker, SeerTracker) else "ritual",
+            "module": module,
             "reason": tm.reason, "items": len(result or []),
             "t_grab": t_grab, "t_frame": t_frame,
             "t_detected": tm.detected, "t_recognised": tm.recognised or tm.detected,
@@ -217,7 +232,7 @@ class Pipeline(threading.Thread):
             "score": round(tracker.loc.score, 3) if tracker.loc else None,
         }
         on_report = self.on_combinations if expedition else self.on_report
-        if isinstance(tracker, SeerTracker):
+        if isinstance(tracker, (SeerTracker, RumoursTracker)):
             on_report = None
         if tracker.fresh and on_report:
             tracker.fresh = False

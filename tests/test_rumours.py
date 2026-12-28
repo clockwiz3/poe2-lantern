@@ -1,0 +1,143 @@
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+cv2 = pytest.importorskip("cv2")
+
+from ritual.detect.rumours import RumourReader, RumoursDetector, load_rumours, panel_lines
+from ritual.rumours import RumoursTracker
+
+FIX = Path(__file__).parent / "fixtures"
+THREE, TWO = "rumours_three_1440p.png", "rumours_two_1440p.png"
+TEXTS = {
+    THREE: ["Endless cliffs...", "It's dry at least...", "A good fellow..."],
+    TWO: ["Cold as ice...", "End of the circle...", None],
+}
+
+
+def img(name, height=1440):
+    frame = cv2.imread(str(FIX / name))
+    if height == 1440:
+        return frame
+    k = height / 1440
+    return cv2.resize(frame, None, fx=k, fy=k, interpolation=cv2.INTER_AREA if k < 1 else cv2.INTER_CUBIC)
+
+
+@pytest.fixture(scope="module")
+def reader():
+    return RumourReader()
+
+
+def tracker(reader, height=1440):
+    return RumoursTracker(RumoursDetector(height), reader)
+
+
+def labels(highlights):
+    return [h.label for h in highlights]
+
+
+@pytest.mark.parametrize("name", [THREE, TWO])
+@pytest.mark.parametrize("height", [900, 1080, 1440, 2160])
+def test_rumours_are_read(reader, name, height):
+    frame = img(name, height)
+    loc = RumoursDetector(height).locate(frame)
+    assert loc
+    found = reader.read(panel_lines(cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY), loc))
+    assert [r.en if r else None for r in found] == TEXTS[name]
+
+
+def test_tiers_are_next_to_the_lines(reader):
+    shown = tracker(reader).update(img(THREE))
+    assert labels(shown) == ["A", "D", "C"]
+    assert [h.price_only for h in shown] == [False, True, True]
+    assert [round((h.tag[1] + h.tag[3]) / 2) for h in shown] == [490, 543, 597]
+    assert all(2100 < h.tag[0] < h.tag[2] < 2185 for h in shown)
+
+
+def test_tags_follow_the_panel_and_disappear_with_it(reader):
+    t = tracker(reader)
+    frame = img(THREE)
+    before = t.update(frame)
+    assert t.update(frame, allow_search=False) is None
+    after = t.update(np.roll(frame, (30, -40), (0, 1)), allow_search=False)
+    assert [(b.tag[0] - a.tag[0], b.tag[1] - a.tag[1]) for a, b in zip(before, after)] == [(-40, 30)] * 3
+    black = np.zeros_like(frame)
+    assert t.update(black, allow_search=False) is None and not t.settled
+    assert t.update(black, allow_search=False) == [] and not t.is_open
+
+
+def test_another_island_in_the_same_place(reader):
+    t = tracker(reader)
+    frame = img(THREE)
+    t.update(frame)
+    frame[277:786, 1695:2217] = img(TWO)
+    assert labels(t.update(frame, allow_search=False)) == ["A", "B"]
+
+
+def test_an_unreadable_line_gets_a_question_mark_once_it_is_still(reader):
+    t = tracker(reader)
+    frame = img(THREE)
+    line = frame[470:511, 1840:2080]
+    frame[470:511, 1840:2080] = line[:, ::-1].copy()
+    assert labels(t.update(frame)) == ["D", "C"] and not t.settled
+    assert labels(t.update(frame, allow_search=False)) == ["?", "D", "C"] and t.settled
+
+
+@pytest.mark.parametrize("name", [
+    p.name for p in sorted(FIX.glob("*.png")) if not p.name.startswith("rumours_")])
+def test_other_screens_have_no_rumours(name):
+    assert RumoursDetector(1440).locate(img(name)) is None
+
+
+def test_the_list_is_complete():
+    rumours = load_rumours()
+    assert len(rumours) == 20
+    assert len({r.en for r in rumours}) == len({r.ru for r in rumours}) == len({r.island for r in rumours}) == 20
+    assert {r.tier for r in rumours} <= set("SABCD")
+
+
+@pytest.mark.parametrize("enabled", [True, False])
+def test_rumours_in_the_pipeline(enabled):
+    import time
+
+    import ritual.pipeline as pl
+    from ritual.capture import GameWindow
+    from ritual.config import Settings
+
+    class Screen:
+        name = "fake"
+
+        def __init__(self, image):
+            self.image = self.last = image
+            self.sent = False
+
+        def grab(self, region):
+            if self.sent and self.image is self.last:
+                return None
+            self.last, self.sent = self.image, True
+            x0, y0, x1, y1 = region
+            return self.image[y0:y1, x0:x1].copy()
+
+    class NoItems:
+        groups = {}
+
+    opened = img(THREE)
+    closed = np.zeros_like(opened)
+    h, w = closed.shape[:2]
+    screen = Screen(opened)
+    seen = []
+    p = pl.Pipeline(Settings(poll_idle_hz=50, poll_open_hz=60, rumours=enabled), screen, NoItems(),
+                    lambda: None, lambda hl, rec: seen.append((rec["module"], labels(hl))), lambda rect: None,
+                    find_window=lambda title: GameWindow(1, title, (0, 0, w, h)))
+    p.start()
+    try:
+        until = time.monotonic() + 5
+        while not seen and time.monotonic() < until and enabled:
+            time.sleep(0.05)
+        screen.image = closed
+        time.sleep(0.6)
+    finally:
+        p.stop()
+        p.join(2)
+    assert seen == ([("rumours", ["A", "D", "C"]), ("rumours", [])] if enabled else [])

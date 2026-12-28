@@ -1,0 +1,31 @@
+{
+  "sources": [
+    "https://conquestcapped.com/guides/path-of-exile-2/expedition-tier-list",
+    "https://poe.gnejs.app/poe2/expedition/rumours",
+    "https://novatus9.github.io/poe2-cheatsheets/island-rumours",
+    "https://aoeah.com/news/4666--poe-2-best-island-rumors-tier-list-how-to-get--use",
+    "https://exphelper.net"
+  ],
+  "rumours": [
+    {"en": "Fallen stars...", "ru": "Упавшие звёзды...", "island": "Moor of Fallen Skies", "tier": "S", "rated": ["S", "S+", "S+", "S+", "S"]},
+    {"en": "Origin of the fall...", "ru": "Исток падения...", "island": "Obscure Island", "tier": "A", "rated": ["S", "A", "A", "B", "B"]},
+    {"en": "Crazed Chieftain...", "ru": "Обезумевший вождь...", "island": "The Jade Isles", "tier": "A", "rated": ["A", "S+", null, "S", "A"]},
+    {"en": "Cold as ice...", "ru": "Холодна как лёд...", "island": "Frigid Bluffs", "tier": "A", "rated": ["B", "A+", "A+", "A+", "A"]},
+    {"en": "Sulphite!", "ru": "Сульфит!", "island": "Scorched Cay", "tier": "A", "rated": ["A", "A", "A", "A", "A"]},
+    {"en": "Endless cliffs...", "ru": "Бескрайние скалы...", "island": "Craggy Peninsula", "tier": "A", "rated": ["A", "A", "A", "A", "A"]},
+    {"en": "Nothin' to drink...", "ru": "Нечего пить...", "island": "Stagnant Basin", "tier": "A", "rated": ["B", "A", "A", "A+", "A"]},
+    {"en": "Stardrinker...", "ru": "Пьющий звёзды...", "island": "Secluded Temple", "tier": "A", "rated": ["D", "A", "B", "A+", "A"]},
+    {"en": "Reflective waters...", "ru": "Отражающие воды...", "island": "The Fractured Lake", "tier": "A", "rated": ["A", "A", "A", "F", "F"]},
+    {"en": "Unknown ruins...", "ru": "Неизвестные руины...", "island": "Exhumed Ruins", "tier": "B", "rated": ["S", "B", "B", "B", "B"]},
+    {"en": "End of the circle...", "ru": "Конец круга...", "island": "Sprawling Jungle", "tier": "B", "rated": ["A", "B", "B", "F", "D"]},
+    {"en": "Warm but risky...", "ru": "Тепло, но опасно...", "island": "Grazed Prairie", "tier": "B", "rated": ["B", "D", "B", "B-", "B"]},
+    {"en": "Somethin' fishy...", "ru": "Что-то нечисто...", "island": "Barren Atoll", "tier": "B", "rated": ["B", "B+", "B+", "C", "C"]},
+    {"en": "All that glitters...", "ru": "Всё что блестит...", "island": "Castaway", "tier": "B", "rated": ["B", "A", "A", "B", "B"]},
+    {"en": "The last to fall...", "ru": "Последняя из павших...", "island": "Mournful Cliffside", "tier": "C", "rated": ["C", "B", "B", "F", "F"]},
+    {"en": "Bleak and awful...", "ru": "Мрачна и ужасна...", "island": "Bleached Shoals", "tier": "C", "rated": ["A", "D", "F", "C", "C"]},
+    {"en": "A good fellow...", "ru": "Славный малый...", "island": "Moment of Zen", "tier": "C", "rated": ["A", "C", "C", "D", "D"]},
+    {"en": "Almost paradise.", "ru": "Почти рай.", "island": "Untainted Paradise", "tier": "C", "rated": ["C", "C", "C", "F", "F"]},
+    {"en": "It's dry at least...", "ru": "Хотя бы сухо...", "island": "Sloughed Gully", "tier": "D", "rated": ["B", "D", "D", "D", "D"]},
+    {"en": "Wild roaming free...", "ru": "Дикие бродят на воле...", "island": "Lush Isle", "tier": "D", "rated": ["C", "B", "D", "D", "D"]}
+  ]
+}
