@@ -164,6 +164,11 @@ cells have the orange corners of uniques, so other shops stay clean.
 - **Tooltips.** Either of the two window marks is enough to stay open.
 - **Launcher.** The offer is not sent there. The latency log has it as `seer`.
 
+## Keyboard
+
+Tab does nothing in the launcher window, and only text fields and lists show a focus frame. Otherwise Chromium
+puts frames around whole panels, because it lets Tab focus anything that scrolls.
+
 ## Session
 
 `gameLog.ts` finds `Client.txt` and reads new lines every two seconds, `session.ts` turns them into visits. At the

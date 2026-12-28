@@ -7,6 +7,8 @@ body { margin: 0; background: var(--ln-bg); user-select: none; overflow: hidden;
 
 .ln-header { padding-right: 140px; }
 
+.ln-app :not(.ln-field):focus-visible, .ln-app .ln-segment input:focus-visible + span { outline: none; }
+
 .ln-app button:disabled { opacity: 0.5; cursor: default; }
 
 .ln-item img, .ln-chip img { object-fit: contain; padding: 3px; background: var(--slot); }
