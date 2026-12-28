@@ -83,6 +83,15 @@ export function tabChange(checks: TabCheck[], start: number, price: Price): Chan
   return { time: last.time, now, change }
 }
 
+export function itemChange(checks: TabCheck[], start: number, name: string): Change | null {
+  const all = checks.filter((c) => c.time >= start)
+  const last = all.at(-1)
+  if (!last || last.unread.includes(name)) return null
+  const now = last.items[name] ?? 0
+  const known = all.length > 1 && !all[0].unread.includes(name)
+  return { time: last.time, now, change: known ? now - (all[0].items[name] ?? 0) : null }
+}
+
 interface Step {
   time: number
   gold: number

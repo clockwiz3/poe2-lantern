@@ -1,5 +1,9 @@
 # Changelog
 
+## Next
+
+- The session shows how many Divine Orbs are in the currency tab, and the value of the whole tab next to it
+
 ## 0.3.0
 
 - Expedition shows a tier from S to F next to every island rumour on the world map, and the boss if there is one
