@@ -8,9 +8,6 @@ export const initialState = (): EngineState => ({
   pricesError: null,
   pricesLoading: false,
   iconProgress: null,
-  roll: null,
-  rolls: 0,
-  combinations: null,
   combinationsOpen: false,
   route: { map: null, plan: null, error: null, keyTaken: false },
 })
@@ -34,19 +31,12 @@ export function reduce(s: EngineState, e: EngineEvent): EngineState {
       return { ...s, pricesError: e.message, pricesLoading: false }
     case 'prices_loading':
       return { ...s, pricesLoading: true }
-    case 'roll': {
-      const isNewRoll = e.reason === 'opened' || e.reason === 'reroll'
-      return {
-        ...s,
-        phase: 'open',
-        roll: { items: e.items, unknown: e.unknown, ms: e.ms },
-        rolls: s.rolls + (isNewRoll ? 1 : 0),
-      }
-    }
+    case 'roll':
+      return { ...s, phase: 'open' }
     case 'closed':
       return { ...s, phase: 'watching' }
     case 'combinations':
-      return { ...s, combinations: { rows: e.rows, ms: e.ms }, combinationsOpen: true }
+      return { ...s, combinationsOpen: true }
     case 'combinations_closed':
       return { ...s, combinationsOpen: false }
     case 'route_map': {

@@ -1,5 +1,5 @@
 import { ref, shallowReactive, shallowRef } from 'vue'
-import type { CatalogItem, EngineState, IconLibrary, LogEntry, OverlayConfig, Preferences, UpdateState } from '../../shared/types'
+import type { CatalogItem, EngineState, IconLibrary, LogEntry, OverlayConfig, Preferences, SessionState, UpdateState } from '../../shared/types'
 
 const api = window.ritual
 
@@ -11,6 +11,7 @@ export const catalog = shallowRef<CatalogItem[]>([])
 export const icons = shallowRef(new Map<string, string>())
 export const uniques = shallowRef(new Set<string>())
 export const log = shallowReactive<LogEntry[]>([])
+export const session = shallowRef<SessionState>({ status: 'reading', session: null })
 export const update = shallowRef<UpdateState>({ status: 'idle' })
 export const module = ref<'ritual' | 'expedition'>('ritual')
 export type Tab = 'home' | 'route' | 'settings' | 'log'
@@ -42,8 +43,13 @@ export async function initStore(): Promise<void> {
   })
   api.onUpdate((s) => (update.value = s))
   api.onPage(showPage)
+  api.onSession((s) => {
+    session.value = s
+    now.value = Date.now()
+  })
   engine.value = await api.getState()
   update.value = await api.getUpdate()
+  session.value = await api.getSession()
   config.value = await api.getConfig()
   prefs.value = await api.getPreferences()
   log.push(...(await api.getLog()))
@@ -70,4 +76,9 @@ export function itemClass(name: string): string {
 export async function savePrefs(p: Partial<Preferences>): Promise<void> {
   prefs.value = { ...prefs.value, ...p }
   await api.savePreferences({ ...prefs.value })
+}
+
+export async function pickGameLog(): Promise<void> {
+  const gameLog = await api.pickGameLog()
+  if (gameLog) await savePrefs({ gameLog })
 }

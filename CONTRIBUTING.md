@@ -44,7 +44,7 @@ ritual/            the overlay (Python)
   config/          config.yaml
   events.py        messages to and from the launcher
 launcher/          the launcher (Electron + Vue + TypeScript)
-  src/main/        window, tray, overlay process, files
+  src/main/        window, tray, overlay process, files, session from the game log
   src/preload/     the bridge: everything the window may call
   src/renderer/    the Vue app; src/design/ holds the design tokens, CSS, fonts and icons
 packaging/         PyInstaller spec and the Windows smoke test
@@ -160,8 +160,21 @@ cells have the orange corners of uniques, so other shops stay clean.
 - **Search.** The window is looked for only when the whole screen is captured, twice a second. Between
   those checks nothing extra is captured.
 - **Tooltips.** Either of the two window marks is enough to stay open.
-- **Launcher.** The offer is not sent there, so it does not replace the last roll. The latency log has it
-  as `seer`.
+- **Launcher.** The offer is not sent there. The latency log has it as `seer`.
+
+## Session
+
+`gameLog.ts` finds `Client.txt` and reads new lines every two seconds, `session.ts` turns them into visits. At the
+start only the last 16 MB are read, about a week of play.
+
+- **Areas** come from `Generating level 79 area "MapSump" with seed 1`, names from the `[SCENE] Set Source` line after
+  it. The same area with the same seed is the same map, so going back into it continues it.
+- **Side areas** entered from a map belong to that map. Entered from the hideout they count as a map of their own.
+- **Deaths** are `Name has been slain`. The log does not say which character is yours, but everyone else has a
+  `has joined the area` line, so those names are skipped.
+- **Language.** Only the English text of deaths is known. A hideout whose name has no "Hideout" in it means another
+  language, then deaths are not shown.
+- **Sessions** are split when the log is silent for an hour. Time between closing and opening the game is not counted.
 
 ## Rune combinations
 

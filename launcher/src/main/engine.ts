@@ -166,8 +166,6 @@ export class Engine extends EventEmitter {
       phase: failed ? 'error' : 'stopped',
       error: failed ? (this.state.error ?? { kind: 'exit', message: String(code) }) : null,
       game: null,
-      roll: null,
-      combinations: null,
       combinationsOpen: false,
       pricesLoading: false,
     })

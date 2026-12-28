@@ -14,6 +14,8 @@ export function loadPreferences(): Preferences {
     routeKey: 'F7',
     routeCharges: 5,
     routeRadius: 40,
+    sessionStats: true,
+    gameLog: '',
   }
   try {
     return { ...defaults, ...JSON.parse(readFileSync(FILE, 'utf8')) }
