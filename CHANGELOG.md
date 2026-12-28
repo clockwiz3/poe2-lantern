@@ -1,6 +1,6 @@
 # Changelog
 
-## Next
+## 0.3.0
 
 - Expedition shows a tier from S to F next to every island rumour on the world map, and the boss if there is one
 - Expedition plans where to place the explosives: open the big map, press F7, choose which remnants to blow up
