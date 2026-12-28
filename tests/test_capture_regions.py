@@ -58,3 +58,11 @@ def test_window_capture_crops_in_window_coordinates():
     assert cap.grab((110, 60, 130, 90)) is None
     assert cap.grab((100, 50, 110, 55)).shape == (5, 10, 3)
     assert cap.grab((90, 50, 110, 55)) is None
+
+
+def test_sample_points_cover_the_window():
+    from ritual.capture.window import sample_points
+
+    points = sample_points((100, 50, 900, 550))
+    assert len(points) == 40
+    assert points[0] == (150, 100) and points[-1] == (850, 500)

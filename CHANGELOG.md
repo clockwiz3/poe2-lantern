@@ -2,6 +2,8 @@
 
 ## Next
 
+- Lantern reads the screen only while the game is in sight. A video or a stream over the game no longer gets into the
+  history, the log or the outlines
 - The session shows how many Divine Orbs are in the currency tab, and the value of the whole tab next to it
 - Gold alone no longer makes a row in the history of gold and stash, it is added to the next row
 - The explosives route planner is gone, together with its F7 key: the route was too approximate to rely on

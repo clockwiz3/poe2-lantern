@@ -120,6 +120,10 @@ belong in this file.
   their match. Items that were close are compared again with the grid moved by 2% of a cell.
 - **Two interface sizes.** The interface scales with the height of the picture. On screens narrower
   than 16:9 the game may add black bars, so the 16:9 size is searched too.
+- **Game in sight.** The screen is captured where the game window is, so a video opened over it would be read too.
+  Nothing is read unless the game is the active window or no other window covers it, checked at 40 points before
+  and after each capture. So a browser on a second monitor changes nothing. A small window that always
+  stays on top while you play is not noticed.
 - **Two still frames.** After a change the tracker waits for two equal frames, or it would read
   items that are still fading in.
 - **Outlines and tooltips.** Items under a tooltip are remembered, but not outlined. Small

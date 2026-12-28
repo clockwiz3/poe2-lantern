@@ -100,6 +100,104 @@ def test_prices_arriving_on_a_still_screen():
         p.join(2)
 
 
+class Desk:
+    def __init__(self, game, video):
+        self.game, self.video = game, video
+        self.on_top = False
+        self.gold, self.labels, self.reports = [], [], []
+
+    def grab(self, region):
+        x0, y0, x1, y1 = region
+        return (self.video if self.on_top else self.game)[y0:y1, x0:x1].copy()
+
+    name = "desk"
+
+    def pipeline(self):
+        import ritual.pipeline as pl
+        from ritual.detect.items import ItemRecognizer
+        from ritual.wealth import WealthWatcher
+
+        h, w = self.game.shape[:2]
+        items = ItemRecognizer()
+        book = PriceBook("T", time.time(), {"exalted": 300.0, "chaos": 27.5}, {"Window to Paradise": Price(4.0, 30)})
+        return pl.Pipeline(
+            Settings(poll_idle_hz=50, poll_open_hz=60), self, items, lambda: book,
+            lambda hl, rec: self.labels.append([x.label for x in hl]), lambda rect: None,
+            on_report=lambda reason, rep, rec: self.reports.append(reason),
+            find_window=lambda title: GameWindow(1, title, (0, 0, w, h)),
+            wealth=WealthWatcher(items, self.gold.append, lambda *a: None),
+            in_sight=lambda game: not self.on_top,
+        )
+
+
+def wait_for(ready, seconds=8):
+    until = time.monotonic() + seconds
+    while not ready() and time.monotonic() < until:
+        time.sleep(0.02)
+    assert ready()
+
+
+def test_a_video_over_the_game_is_not_read():
+    closed = cv2.imread(str(FIX / "closed_fullscreen_1440p.png"))
+    opened = cv2.imread(str(FIX / "open_with_inventory_1440p.png"))
+    desk = Desk(closed, opened)
+    desk.on_top = True
+    p = desk.pipeline()
+    p.start()
+    try:
+        time.sleep(2)
+        assert (desk.labels, desk.reports, desk.gold) == ([], [], [])
+        desk.game, desk.on_top = opened, False
+        wait_for(lambda: desk.labels)
+        assert desk.labels == [["4.0 div"]] and desk.reports[0] == "opened"
+    finally:
+        p.stop()
+        p.join(2)
+
+
+def test_outlines_go_away_when_the_game_is_covered():
+    opened = cv2.imread(str(FIX / "open_with_inventory_1440p.png"))
+    desk = Desk(opened, opened)
+    p = desk.pipeline()
+    p.start()
+    try:
+        wait_for(lambda: desk.labels)
+        desk.on_top = True
+        wait_for(lambda: len(desk.labels) > 1)
+        time.sleep(0.5)
+        assert desk.labels == [["4.0 div"], []] and desk.reports[-1] == "closed"
+        desk.on_top = False
+        wait_for(lambda: len(desk.labels) > 2)
+        assert desk.labels[-1] == ["4.0 div"]
+    finally:
+        p.stop()
+        p.join(2)
+
+
+@pytest.mark.parametrize("fixture, tracker", [
+    ("combinations_en_1440p.png", "ExpeditionTracker"), ("open_with_inventory_1440p.png", "Tracker"),
+])
+def test_everything_is_forgotten_when_the_game_is_covered(fixture, tracker):
+    part = cv2.imread(str(FIX / fixture))
+    game = cv2.imread(str(FIX / "closed_fullscreen_1440p.png"))
+    height, width = min(len(part), len(game)), min(part.shape[1], game.shape[1])
+    game[:height, :width] = part[:height, :width]
+    desk = Desk(game, game)
+    p = desk.pipeline()
+    p._new_game_rect((0, 0, game.shape[1], game.shape[0]))
+    p.canvas[:] = game
+    now = time.perf_counter_ns()
+    for t in p.trackers:
+        p._update(t, True, now, now)
+    p.wealth.update(p.canvas)
+    p.wealth.update(p.canvas)
+    assert tracker in [type(t).__name__ for t in p.trackers if t.is_open]
+    p._look_away()
+    assert not any(t.is_open for t in p.trackers)
+    assert p.wealth.gold.seen is None and not p.wealth.stash.is_open
+    assert desk.labels[-1] == []
+
+
 def test_console_report_lines():
     from ritual.console import format_report
 
