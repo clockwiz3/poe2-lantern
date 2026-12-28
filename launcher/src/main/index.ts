@@ -1,4 +1,4 @@
-import { app, BrowserWindow, globalShortcut, ipcMain, Menu, nativeImage, net, protocol, shell, Tray } from 'electron'
+import { app, BrowserWindow, dialog, globalShortcut, ipcMain, Menu, nativeImage, net, protocol, shell, Tray } from 'electron'
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -6,6 +6,7 @@ import { messages } from '../shared/i18n'
 import type { OverlayConfig, Phase, Preferences, RouteRequest } from '../shared/types'
 import { readConfig, writeConfig } from './config'
 import { Engine } from './engine'
+import { GameLog } from './gameLog'
 import { cachedPrices, catalog, iconLibrary, leagues } from './library'
 import { CONFIG_EXAMPLE, CONFIG_FILE, DATA_DIR, ICON_DIR, IMAGE_DIR, ROUTE_IMAGE } from './paths'
 import { adoptOldData } from './migrate'
@@ -30,6 +31,8 @@ async function main(): Promise<void> {
   const engine = new Engine(() => prefs.language)
   engine.state.prices = await cachedPrices()
   const updater = new Updater(() => engine.state.game !== null)
+
+  const gameLog = new GameLog()
 
   ensureConfig()
   Menu.setApplicationMenu(null)
@@ -138,6 +141,8 @@ async function main(): Promise<void> {
     send('update', s)
     if (s.status === 'ready') updateTray()
   })
+  gameLog.on('state', (s) => send('session', s))
+  gameLog.follow(prefs.sessionStats, prefs.gameLog)
   updateTray()
 
   async function installUpdate(): Promise<void> {
@@ -177,9 +182,19 @@ async function main(): Promise<void> {
     const translated = p.language !== prefs.language
     prefs = p
     savePreferences(p)
+    gameLog.follow(p.sessionStats, p.gameLog)
     updateTray()
     bindKey()
     if (translated && engine.active) void engine.restart()
+  })
+  ipcMain.handle('session:get', () => gameLog.state)
+  ipcMain.handle('session:pick', async () => {
+    const options: Electron.OpenDialogOptions = {
+      filters: [{ name: 'Client.txt', extensions: ['txt'] }],
+      properties: ['openFile'],
+    }
+    const { filePaths } = win ? await dialog.showOpenDialog(win, options) : await dialog.showOpenDialog(options)
+    return filePaths[0] ?? null
   })
   ipcMain.handle('open', async (_e, target: string) => {
     if (target === 'config') await shell.openPath(CONFIG_FILE)

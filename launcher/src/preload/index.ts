@@ -30,6 +30,9 @@ const api: Api = {
   resetRoute: call('route:reset'),
   onPage: (cb) => void ipcRenderer.on('page', (_e, page) => cb(page)),
   getPage: call('page:get'),
+  getSession: call('session:get'),
+  onSession: (cb) => void ipcRenderer.on('session', (_e, s) => cb(s)),
+  pickGameLog: call('session:pick'),
   open: call('open'),
 }
 

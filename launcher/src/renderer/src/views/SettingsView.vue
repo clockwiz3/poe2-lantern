@@ -5,7 +5,7 @@ import type { OverlayConfig, Unit } from '../../../shared/types'
 import ItemPicker from '../components/ItemPicker.vue'
 import { t } from '../i18n'
 import { inOtherUnits } from '../money'
-import { config, engine, library, module, prefs, reloadConfig, saveConfig, savePrefs, update } from '../store'
+import { config, engine, library, module, pickGameLog, prefs, reloadConfig, saveConfig, savePrefs, session, update } from '../store'
 
 const api = window.ritual
 const copy = (c: OverlayConfig): OverlayConfig => JSON.parse(JSON.stringify(toRaw(c)))
@@ -176,6 +176,12 @@ watch(form, async () => {
           <label class="ln-row ln-row--toggle"><span>{{ t.set.startOverlay }}</span><input class="ln-toggle" type="checkbox" :checked="prefs.startOverlay" @change="savePrefs({ startOverlay: !prefs.startOverlay })" /></label>
           <label class="ln-row ln-row--toggle"><span>{{ t.set.launchAtLogin }}</span><input class="ln-toggle" type="checkbox" :checked="prefs.launchAtLogin" @change="savePrefs({ launchAtLogin: !prefs.launchAtLogin })" /></label>
           <label class="ln-row ln-row--toggle"><span>{{ t.set.closeToTray }}</span><input class="ln-toggle" type="checkbox" :checked="prefs.closeToTray" @change="savePrefs({ closeToTray: !prefs.closeToTray })" /></label>
+          <label class="ln-row ln-row--toggle"><span>{{ t.set.session }}<span class="ln-hint">{{ t.set.sessionHint }}</span></span><input class="ln-toggle" type="checkbox" :checked="prefs.sessionStats" @change="savePrefs({ sessionStats: !prefs.sessionStats })" /></label>
+          <div v-if="prefs.sessionStats" class="ln-row">
+            <div>{{ t.set.gameLog }}<span class="ln-hint path">{{ prefs.gameLog || (session.status === 'missing' ? t.session.missing : t.set.gameLogAuto) }}</span></div>
+            <button v-if="prefs.gameLog" class="ln-button" @click="savePrefs({ gameLog: '' })">{{ t.set.gameLogFind }}</button>
+            <button v-else class="ln-button" @click="pickGameLog">{{ t.session.pick }}</button>
+          </div>
           <label class="ln-row ln-row--toggle"><span>{{ t.set.screenshots }}<span class="ln-hint">{{ t.set.screenshotsHint }}</span></span><input v-model="form.showInScreenshots" class="ln-toggle" type="checkbox" /></label>
           <div class="ln-row">
             <div>{{ t.update.title }} {{ version }}<span class="ln-hint" role="status">{{ updateText }}</span></div>
@@ -200,5 +206,6 @@ watch(form, async () => {
 .failed { grid-column: 1 / -1; color: var(--ln-event-fail); user-select: text; }
 .ln-legal { display: flex; flex-wrap: wrap; gap: 8px 22px; }
 .ln-legal span { margin-right: auto; }
+.path { overflow-wrap: anywhere; }
 .spinner { margin-right: 6px; vertical-align: -2px; }
 </style>

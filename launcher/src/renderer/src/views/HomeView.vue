@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import CombinationsView from '../components/CombinationsView.vue'
-import RollView from '../components/RollView.vue'
+import SessionView from '../components/SessionView.vue'
 import { t } from '../i18n'
 import { config, engine, library, module, now } from '../store'
 
@@ -95,19 +94,7 @@ async function stop() {
       <p v-if="oldIcons" class="failed">{{ t.oldIcons(oldIcons) }}</p>
     </aside>
 
-    <main v-if="expedition" class="ln-roll">
-      <header><h2 class="ln-heading">{{ t.expedition.last }}</h2></header>
-      <CombinationsView v-if="engine.combinations" :list="engine.combinations" />
-      <p v-else class="ln-muted empty">{{ t.expedition.empty }}</p>
-    </main>
-    <main v-else class="ln-roll">
-      <header>
-        <h2 class="ln-heading">{{ t.lastRoll }}</h2>
-        <span v-if="engine.rolls" class="ln-muted">{{ t.rollCount(engine.rolls) }}</span>
-      </header>
-      <RollView v-if="engine.roll" :roll="engine.roll" />
-      <p v-else class="ln-muted empty">{{ t.noRoll }}</p>
-    </main>
+    <SessionView />
   </section>
 </template>
 
@@ -116,7 +103,6 @@ async function stop() {
 .failed { color: var(--ln-event-fail); overflow-wrap: anywhere; user-select: text; }
 .league { text-align: right; }
 .loading { display: inline-flex; align-items: center; gap: 8px; color: var(--ln-text-muted); }
-.empty { margin-top: 18px !important; }
 progress { display: block; width: 100%; height: 6px; margin-top: 18px; appearance: none; border-radius: 3px; overflow: hidden; }
 progress::-webkit-progress-bar { background: var(--ln-raised); }
 progress::-webkit-progress-value { background: var(--ln-mint); }

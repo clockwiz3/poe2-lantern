@@ -103,6 +103,28 @@ export interface RouteState {
   keyTaken: boolean
 }
 
+export type VisitKind = 'map' | 'safe' | 'other'
+
+export interface Visit {
+  start: number
+  end: number | null
+  kind: VisitKind
+  run: number | null
+}
+
+export interface Session {
+  start: number
+  last: number
+  runs: { name: string; level: number }[]
+  visits: Visit[]
+  deaths: { time: number; run: number | null }[] | null
+}
+
+export interface SessionState {
+  status: 'off' | 'missing' | 'reading' | 'ready'
+  session: Session | null
+}
+
 export interface EngineState {
   phase: Phase
   error: { kind: string; message: string } | null
@@ -111,9 +133,6 @@ export interface EngineState {
   pricesError: string | null
   pricesLoading: boolean
   iconProgress: { done: number; total: number } | null
-  roll: Roll | null
-  rolls: number
-  combinations: CombinationList | null
   combinationsOpen: boolean
   route: RouteState
 }
@@ -180,6 +199,8 @@ export interface Preferences {
   routeKey: string
   routeCharges: number
   routeRadius: number
+  sessionStats: boolean
+  gameLog: string
 }
 
 export interface IconLibrary {
@@ -229,5 +250,8 @@ export interface Api {
   resetRoute(): Promise<void>
   onPage(cb: (page: 'route') => void): void
   getPage(): Promise<'route' | null>
+  getSession(): Promise<SessionState>
+  onSession(cb: (s: SessionState) => void): void
+  pickGameLog(): Promise<string | null>
   open(target: 'config' | 'folder' | 'github'): Promise<void>
 }

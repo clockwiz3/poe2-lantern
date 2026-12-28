@@ -4,6 +4,8 @@
 
 - Expedition plans where to place the explosives: open the big map, press F7, choose which remnants to blow up
   first, last or never, and Lantern shows the route and how many explosives it takes
+- The overview shows your session instead of the last roll: maps, time in them and in the hideout, deaths and
+  maps per hour. It is counted from the game log. Rolls are still in the Log tab
 
 ## 0.2.0
 

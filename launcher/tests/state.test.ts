@@ -13,10 +13,8 @@ test('a normal session', () => {
   expect(run([{ event: 'ready', icons: 5 }]).phase).toBe('waiting')
   expect(run([game, { event: 'ready', icons: 5 }]).phase).toBe('watching')
   const s = run([game, roll('opened'), roll('reroll'), roll('change'), roll('prices')])
-  expect([s.phase, s.rolls]).toEqual(['open', 2])
-  const closed = reduce(s, { event: 'closed' })
-  expect(closed.phase).toBe('watching')
-  expect(closed.roll).not.toBeNull()
+  expect(s.phase).toBe('open')
+  expect(reduce(s, { event: 'closed' }).phase).toBe('watching')
 })
 
 test('good prices clear the error', () => {
@@ -86,12 +84,11 @@ const row = (name: string | null, div: number | null, best = false) =>
   ({ name, item: name, runes: ['Adaptive', name ? 'Oath' : null], div, label: div && `${div} div`, best }) as Combination
 const list = (reason: 'opened' | 'scroll', rows: Combination[]): EngineEvent => ({ event: 'combinations', reason, rows, ms: 12 })
 
-test('the list of combinations opens and closes without touching the Ritual roll', () => {
+test('the list of combinations opens and closes without touching the Ritual window', () => {
   const game: EngineEvent = { event: 'game', found: true, width: 2560, height: 1440 }
   const s = run([game, list('opened', [row('Chaos Orb', 1, true)])])
-  expect([s.phase, s.combinationsOpen, s.combinations?.rows.length]).toEqual(['watching', true, 1])
-  const closed = reduce(s, { event: 'combinations_closed' })
-  expect([closed.combinationsOpen, closed.combinations?.rows.length]).toEqual([false, 1])
+  expect([s.phase, s.combinationsOpen]).toEqual(['watching', true])
+  expect(reduce(s, { event: 'combinations_closed' }).combinationsOpen).toBe(false)
 })
 
 test('scrolling updates the logged list, dearest rewards first', () => {
