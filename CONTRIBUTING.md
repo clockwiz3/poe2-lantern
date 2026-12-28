@@ -224,9 +224,9 @@ match their real pictures. Replace the two pictures when a real screenshot turns
 ## Island rumours
 
 `data/rumours/rumours.json` lists the 20 rumours in English and Russian, their island and tier. `rated` keeps what
-each of the `sources` says, in the same order, and `tier` is the median. Change `tier` to disagree with it.
-A rumour with a `mark` shows that word with a star instead of its tier: people go to Uhtred for one drop only, the
-Depleted Mana Rune for Runeseeker's Call.
+each of the `sources` says, in the same order. `tier` is their median, except for the three F ones, which were set by
+hand. `boss` is shown after the letter. With `name_only` the boss is shown without a tier: people go to Uhtred for one drop
+only, the Depleted Mana Rune for Runeseeker's Call.
 
 - **Finding the panel.** It can be anywhere on the world map, so both ends of its title bar are searched for on the
   whole screen: 30 times a second while the gilded World banner is visible at the top, otherwise twice a second.

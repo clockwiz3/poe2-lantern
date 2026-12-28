@@ -5,7 +5,8 @@ import pytest
 
 cv2 = pytest.importorskip("cv2")
 
-from ritual.detect.rumours import RumourReader, RumoursDetector, WorldMapDetector, load_rumours, panel_lines
+from ritual.detect.rumours import (PanelLocation, RumourReader, RumoursDetector, WorldMapDetector, load_rumours,
+                                   panel_lines)
 from ritual.rumours import RumoursTracker
 
 FIX = Path(__file__).parent / "fixtures"
@@ -49,19 +50,23 @@ def test_rumours_are_read(reader, name, height):
 
 def test_tiers_are_next_to_the_lines(reader):
     shown = tracker(reader).update(img(THREE))
-    assert labels(shown) == ["A", "D", "C"]
-    assert [h.price_only for h in shown] == [False, True, True]
-    assert [round((h.tag[1] + h.tag[3]) / 2) for h in shown] == [490, 543, 597]
+    assert [(h.label, h.tone) for h in shown] == [("A", "A"), ("D", "D"), ("F", "F")]
+    assert [round((h.tag[1] + h.tag[3]) / 2) for h in shown] == [493, 546, 605]
     assert all(2100 < h.tag[0] < h.tag[2] < 2185 for h in shown)
 
 
-@pytest.mark.parametrize("language, label", [("en", "★ Uhtred"), ("ru", "★ Утред")])
-def test_uhtred_has_his_own_mark(reader, monkeypatch, language, label):
-    uhtred = next(r for r in load_rumours() if r.en == "Stardrinker...")
-    monkeypatch.setattr(reader, "read", lambda lines: [uhtred, "", ""])
-    [tag] = RumoursTracker(RumoursDetector(1440), reader, language).update(img(THREE))
-    assert tag.label == label and not tag.price_only
-    assert tag.tag[2] - tag.tag[0] == 96
+@pytest.mark.parametrize("language, medved, uhtred", [("en", "B · Medved", "Uhtred"), ("ru", "B · Медведь", "Утред")])
+def test_bosses_are_named(reader, monkeypatch, language, medved, uhtred):
+    by_text = {r.en: r for r in load_rumours()}
+    monkeypatch.setattr(reader, "read", lambda lines: [by_text["End of the circle..."], by_text["Stardrinker..."], ""])
+    shown = RumoursTracker(RumoursDetector(1440), reader, language).update(img(THREE))
+    assert [(h.label, h.tone) for h in shown] == [(medved, "B"), (uhtred, "special")]
+
+
+def test_a_boss_tag_never_covers_its_rumour():
+    loc = PanelLocation(0, 0, 1.0, 1.0)
+    assert loc.tag(0, 300)[0] == loc.tag(0, 372)[0] == 380
+    assert loc.tag(0, 400)[0] == 408
 
 
 def test_tags_follow_the_panel_and_disappear_with_it(reader):
@@ -81,7 +86,7 @@ def test_another_island_in_the_same_place(reader):
     frame = img(THREE)
     t.update(frame)
     frame[277:786, 1695:2217] = img(TWO)
-    assert labels(t.update(frame, allow_search=False)) == ["A", "B"]
+    assert labels(t.update(frame, allow_search=False)) == ["A", "B · Medved"]
 
 
 def test_an_unreadable_line_gets_a_question_mark_once_it_is_still(reader):
@@ -89,8 +94,8 @@ def test_an_unreadable_line_gets_a_question_mark_once_it_is_still(reader):
     frame = img(THREE)
     line = frame[470:511, 1840:2080]
     frame[470:511, 1840:2080] = line[:, ::-1].copy()
-    assert labels(t.update(frame)) == ["D", "C"] and not t.settled
-    assert labels(t.update(frame, allow_search=False)) == ["?", "D", "C"] and t.settled
+    assert labels(t.update(frame)) == ["D", "F"] and not t.settled
+    assert labels(t.update(frame, allow_search=False)) == ["?", "D", "F"] and t.settled
 
 
 @pytest.mark.parametrize("name", [
@@ -158,7 +163,7 @@ def test_the_list_is_complete():
     rumours = load_rumours()
     assert len(rumours) == 20
     assert len({r.en for r in rumours}) == len({r.ru for r in rumours}) == len({r.island for r in rumours}) == 20
-    assert {r.tier for r in rumours} <= set("SABCD")
+    assert {r.tier for r in rumours} <= set("SABCDF")
 
 
 @pytest.mark.parametrize("enabled", [True, False])
@@ -204,4 +209,4 @@ def test_rumours_in_the_pipeline(enabled):
     finally:
         p.stop()
         p.join(2)
-    assert seen == ([("rumours", ["A", "D", "C"]), ("rumours", [])] if enabled else [])
+    assert seen == ([("rumours", ["A", "D", "F"]), ("rumours", [])] if enabled else [])

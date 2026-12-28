@@ -7,11 +7,10 @@ import cv2
 import numpy as np
 
 from .detect.anchor import _to_gray
-from .detect.rumours import PanelLocation, Rumour, RumourReader, RumoursDetector, WorldMapDetector, panel_lines
+from .detect.rumours import PanelLocation, Rumour, RumourReader, RumoursDetector, WorldMapDetector, panel_lines, text_end
 from .overlay.model import Highlight
 from .tracker import TrackerTimings
 
-GOOD = ("S", "A")
 UNKNOWN = "?"
 PATIENCE = 2
 PIXEL_CHANGED = 14
@@ -70,13 +69,15 @@ class RumoursTracker:
         ])
 
     def _tag(self, line: int, rumour: Rumour | None) -> Highlight:
+        nothing = (0, 0, 0, 0)
         if rumour is None:
-            return Highlight((0, 0, 0, 0), UNKNOWN, price_only=True, tag=self.loc.tag(line))
-        if rumour.mark:
-            return Highlight((0, 0, 0, 0), f"★ {rumour.mark[self.language]}", rumour.island,
-                             tag=self.loc.tag(line, wide=True))
-        return Highlight((0, 0, 0, 0), rumour.tier, rumour.island,
-                         price_only=rumour.tier not in GOOD, tag=self.loc.tag(line))
+            return Highlight(nothing, UNKNOWN, price_only=True, tag=self.loc.tag(line))
+        if not rumour.boss:
+            return Highlight(nothing, rumour.tier, rumour.island, tag=self.loc.tag(line), tone=rumour.tier)
+        boss = rumour.boss[self.language]
+        return Highlight(nothing, boss if rumour.name_only else f"{rumour.tier} · {boss}", rumour.island,
+                         tag=self.loc.tag(line, text_end(self.view, line)),
+                         tone="special" if rumour.name_only else rumour.tier)
 
     def _missing(self) -> list[Highlight] | None:
         if not self.is_open:

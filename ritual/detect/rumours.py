@@ -17,8 +17,10 @@ PANEL = (522, 509)
 LINES = (213, 266, 320)
 LINE_HALF = 23
 LINE_X = (60, 462)
-TAG = (430, 474, 16)
-WIDE_TAG_X = 378
+TAG_LINES = (216, 269, 328)
+TAG = (436, 480, 16)
+WIDE_TAG_X = 380
+TEXT_MARGIN = 8
 THRESHOLD = 0.85
 PAIR_TOLERANCE = 3
 FOLLOW = 60
@@ -45,10 +47,13 @@ class PanelLocation:
     scale: float
     score: float
 
-    def tag(self, line: int, wide: bool = False) -> tuple[int, int, int, int]:
+    def tag(self, line: int, text_end: float | None = None) -> tuple[int, int, int, int]:
         x0, x1, half = TAG
-        x0 = WIDE_TAG_X if wide else x0
-        k, y = self.scale, LINES[line]
+        if text_end is not None:
+            width = x1 - WIDE_TAG_X
+            x0 = max(WIDE_TAG_X, round(text_end) + TEXT_MARGIN)
+            x1 = x0 + width
+        k, y = self.scale, TAG_LINES[line]
         return (round(self.x + x0 * k), round(self.y + (y - half) * k),
                 round(self.x + x1 * k), round(self.y + (y + half) * k))
 
@@ -155,6 +160,12 @@ def panel_lines(gray: np.ndarray, loc: PanelLocation) -> np.ndarray | None:
                       interpolation=cv2.INTER_AREA if k >= 1 else cv2.INTER_CUBIC)
 
 
+def text_end(lines: np.ndarray, line: int) -> float:
+    top = LINES[line] - LINES[0]
+    columns = np.where((ink(lines[top : top + 2 * LINE_HALF]) > 0.5).any(0))[0]
+    return LINE_X[0] + (float(columns[-1]) if len(columns) else 0.0)
+
+
 @dataclass(frozen=True)
 class Shape:
     image: np.ndarray
@@ -234,7 +245,8 @@ class Rumour:
     ru: str
     island: str
     tier: str
-    mark: dict[str, str] | None = None
+    boss: dict[str, str] | None = None
+    name_only: bool = False
 
 
 @dataclass
@@ -263,7 +275,8 @@ class Samples:
 @cache
 def load_rumours() -> list[Rumour]:
     raw = json.loads((RUMOUR_DIR / "rumours.json").read_text(encoding="utf-8"))
-    return [Rumour(r["en"], r["ru"], r["island"], r["tier"], r.get("mark")) for r in raw["rumours"]]
+    return [Rumour(r["en"], r["ru"], r["island"], r["tier"], r.get("boss"), r.get("name_only", False))
+            for r in raw["rumours"]]
 
 
 def load_samples(path: Path = RUMOUR_DIR / "shapes.npz") -> dict[tuple[str, str], Samples]:

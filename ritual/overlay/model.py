@@ -10,3 +10,4 @@ class Highlight:
     name: str = ""
     price_only: bool = False
     tag: tuple[int, int, int, int] | None = None
+    tone: str = ""
