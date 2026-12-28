@@ -9,7 +9,7 @@ import cv2
 import numpy as np
 
 from ..paths import ANCHOR_DIR, RUMOUR_DIR
-from .anchor import BASE_HEIGHT, COARSE, _best, _load_anchor, _to_gray
+from .anchor import BASE_HEIGHT, _best, _load_anchor, _to_gray
 
 LEFT_XY = (8, 14)
 RIGHT_XY = (460, 14)
@@ -22,6 +22,12 @@ THRESHOLD = 0.85
 PAIR_TOLERANCE = 3
 FOLLOW = 60
 TRIES = 4
+COARSE_HEIGHT = 360
+COARSE_THRESHOLD = 0.7
+
+MAP_ENDS = ((-176, 14), (128, 14))
+MAP_THRESHOLD = 0.8
+MAP_TOLERANCE = 8
 PAPER = 90
 
 LANGUAGES = ("en", "ru")
@@ -45,6 +51,25 @@ class PanelLocation:
                 round(self.x + x1 * k), round(self.y + (y + half) * k))
 
 
+class WorldMapDetector:
+    def __init__(self, width: int, height: int, anchor_dir: Path = ANCHOR_DIR):
+        self.marks = []
+        for scale in {height / BASE_HEIGHT, min(height, width * 9 / 16) / BASE_HEIGHT}:
+            for side, (x, y) in zip(("left", "right"), MAP_ENDS):
+                self.marks.append((_load_anchor(anchor_dir / f"world_{side}_1440.png", scale),
+                                   round(width / 2 + x * scale), round(y * scale)))
+
+    def is_open(self, frame: np.ndarray) -> bool:
+        t = MAP_TOLERANCE
+        for mark, x, y in self.marks:
+            h, w = mark.shape
+            top, left = max(0, y - t), max(0, x - t)
+            near = _to_gray(frame[top : y + h + t, left : x + w + t])
+            if _best(near, mark, 0, 0, 2 * t, 2 * t)[0] >= MAP_THRESHOLD:
+                return True
+        return False
+
+
 class RumoursDetector:
     def __init__(self, client_height: float = BASE_HEIGHT, anchor_dir: Path = ANCHOR_DIR,
                  other_heights: tuple[float, ...] = ()):
@@ -53,8 +78,9 @@ class RumoursDetector:
             scale = height / BASE_HEIGHT
             left = _load_anchor(anchor_dir / "rumours_left_1440.png", scale)
             right = _load_anchor(anchor_dir / "rumours_right_1440.png", scale)
-            small = cv2.resize(left, None, fx=COARSE, fy=COARSE, interpolation=cv2.INTER_AREA)
-            self.sizes.append((scale, left, right, small))
+            coarse = min(1.0, COARSE_HEIGHT / height)
+            small = cv2.resize(left, None, fx=coarse, fy=coarse, interpolation=cv2.INTER_AREA)
+            self.sizes.append((scale, left, right, small, coarse))
         self.last: PanelLocation | None = None
 
     @classmethod
@@ -86,25 +112,25 @@ class RumoursDetector:
         return self.last
 
     def _search(self, gray: np.ndarray, sizes: list) -> PanelLocation | None:
-        small = cv2.resize(gray, None, fx=COARSE, fy=COARSE, interpolation=cv2.INTER_AREA)
-        for scale, left, right, tmpl in sizes:
+        for scale, left, right, tmpl, k in sizes:
+            small = cv2.resize(gray, None, fx=k, fy=k, interpolation=cv2.INTER_AREA)
             h, w = tmpl.shape
             if h > small.shape[0] or w > small.shape[1]:
                 continue
             res = cv2.matchTemplate(small, tmpl, cv2.TM_CCOEFF_NORMED)
             for _ in range(TRIES):
-                _, coarse, _, (cx, cy) = cv2.minMaxLoc(res)
-                if coarse < THRESHOLD - 0.15:
+                _, score, _, (cx, cy) = cv2.minMaxLoc(res)
+                if score < COARSE_THRESHOLD:
                     break
-                found = self._confirm(gray, scale, left, right, round(cx / COARSE), round(cy / COARSE))
+                found = self._confirm(gray, scale, left, right, round(cx / k), round(cy / k), round(1 / k) + 1)
                 if found:
                     return found
                 res[max(0, cy - h // 2) : cy + h // 2, max(0, cx - w // 2) : cx + w // 2] = -1
         return None
 
     @staticmethod
-    def _confirm(gray, scale, left, right, x, y) -> PanelLocation | None:
-        score, (x, y) = _best(gray, left, x - 3, y - 3, x + 3, y + 3)
+    def _confirm(gray, scale, left, right, x, y, margin) -> PanelLocation | None:
+        score, (x, y) = _best(gray, left, x - margin, y - margin, x + margin, y + margin)
         if score < THRESHOLD:
             return None
         rx, t = x + round((RIGHT_XY[0] - LEFT_XY[0]) * scale), PAIR_TOLERANCE
@@ -216,7 +242,9 @@ class Samples:
     aspects: np.ndarray
 
     def score(self, mask: np.ndarray) -> float:
-        seen = shape(mask, self.words)
+        return self.score_shape(shape(mask, self.words))
+
+    def score_shape(self, seen: Shape | None) -> float:
         if seen is None:
             return -1.0
         if len(self.words) > 1:
@@ -268,8 +296,16 @@ class RumourReader:
         return ["" if m is None else self._sure(next(found), language) for m in masks]
 
     def _rank(self, mask: np.ndarray, language: str) -> list[tuple[float, str]]:
-        return sorted(((s.score(mask), text) for (la, text), s in self.samples.items() if la == language),
-                      reverse=True)
+        shapes = {}
+        ranked = []
+        for (la, text), sample in self.samples.items():
+            if la != language:
+                continue
+            words = tuple(sample.words)
+            if words not in shapes:
+                shapes[words] = shape(mask, sample.words)
+            ranked.append((sample.score_shape(shapes[words]), text))
+        return sorted(ranked, reverse=True)
 
     def _sure(self, ranked: list[tuple[float, str]], language: str) -> Rumour | None:
         (first, text), (second, _) = ranked[:2]

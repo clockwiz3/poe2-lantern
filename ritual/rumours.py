@@ -7,7 +7,7 @@ import cv2
 import numpy as np
 
 from .detect.anchor import _to_gray
-from .detect.rumours import PanelLocation, Rumour, RumourReader, RumoursDetector, panel_lines
+from .detect.rumours import PanelLocation, Rumour, RumourReader, RumoursDetector, WorldMapDetector, panel_lines
 from .overlay.model import Highlight
 from .tracker import TrackerTimings
 
@@ -22,8 +22,10 @@ SHARE_CHANGED = 0.0015
 class RumoursTracker:
     detector: RumoursDetector
     reader: RumourReader
+    world_map: WorldMapDetector | None = None
     clock: Callable[[], int] = field(default=lambda: 0)
 
+    map_open: bool = False
     loc: PanelLocation | None = None
     view: np.ndarray | None = None
     found: list[Rumour | None | str] = field(default_factory=list)
@@ -44,6 +46,8 @@ class RumoursTracker:
     def update(self, frame: np.ndarray, allow_search: bool = True) -> list[Highlight] | None:
         if not self.is_open and not allow_search:
             return None
+        if self.world_map and not self.is_open:
+            self.map_open = self.world_map.is_open(frame)
         loc = self.detector.check_local(frame) if self.is_open else self.detector.locate(frame)
         self.timings = TrackerTimings(detected=self.clock())
         if loc is None:

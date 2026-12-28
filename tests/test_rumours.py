@@ -5,7 +5,7 @@ import pytest
 
 cv2 = pytest.importorskip("cv2")
 
-from ritual.detect.rumours import RumourReader, RumoursDetector, load_rumours, panel_lines
+from ritual.detect.rumours import RumourReader, RumoursDetector, WorldMapDetector, load_rumours, panel_lines
 from ritual.rumours import RumoursTracker
 
 FIX = Path(__file__).parent / "fixtures"
@@ -88,6 +88,61 @@ def test_an_unreadable_line_gets_a_question_mark_once_it_is_still(reader):
     p.name for p in sorted(FIX.glob("*.png")) if not p.name.startswith("rumours_")])
 def test_other_screens_have_no_rumours(name):
     assert RumoursDetector(1440).locate(img(name)) is None
+
+
+@pytest.mark.parametrize("height", [900, 1080, 1440, 2160])
+def test_the_world_map_is_noticed(height):
+    frame = img(THREE, height)
+    assert WorldMapDetector(frame.shape[1], frame.shape[0]).is_open(frame)
+
+
+@pytest.mark.parametrize("name", [
+    "closed_fullscreen_1440p.png", "open_with_inventory_1440p.png", "seer_1440p.png",
+    "route/map_1440p.png", "route/before_1440p.png", "route/placed_1440p.png"])
+def test_other_screens_are_not_the_world_map(name):
+    frame = img(name)
+    assert frame.shape[1] > 2500
+    assert not WorldMapDetector(frame.shape[1], frame.shape[0]).is_open(frame)
+
+
+def test_the_panel_is_searched_for_all_the_time_on_the_world_map(monkeypatch):
+    import threading
+
+    import ritual.pipeline as pl
+    from ritual.capture import GameWindow
+    from ritual.config import Settings
+
+    monkeypatch.setattr(pl, "FULL_SEARCH_S", 60)
+    with_panel = img(THREE)
+    without = with_panel.copy()
+    without[277:786, 1695:2217] = with_panel[300:809, 800:1322]
+    h, w = without.shape[:2]
+    on_map, shown = threading.Event(), threading.Event()
+
+    class Screen:
+        name = "fake"
+        image = without
+
+        def grab(self, region):
+            x0, y0, x1, y1 = region
+            if p.trackers[-1].map_open:
+                on_map.set()
+            return self.image[y0:y1, x0:x1].copy()
+
+    class NoItems:
+        groups = {}
+
+    screen = Screen()
+    p = pl.Pipeline(Settings(), screen, NoItems(), lambda: None, lambda hl, rec: shown.set(), lambda rect: None,
+                    find_window=lambda title: GameWindow(1, title, (0, 0, w, h)))
+    p.start()
+    try:
+        assert on_map.wait(5)
+        screen.image = with_panel
+        assert shown.wait(5)
+    finally:
+        p.stop()
+        p.join(2)
 
 
 def test_the_list_is_complete():

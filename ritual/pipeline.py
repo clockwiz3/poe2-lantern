@@ -14,7 +14,7 @@ from .config import Settings
 from .detect.anchor import FavoursDetector
 from .detect.combinations import CombinationsDetector, RuneReader
 from .detect.items import ItemRecognizer
-from .detect.rumours import RumourReader, RumoursDetector
+from .detect.rumours import RumourReader, RumoursDetector, WorldMapDetector
 from .detect.seer import SeerDetector
 from .expedition import ExpeditionTracker
 from .overlay.model import Highlight
@@ -131,7 +131,8 @@ class Pipeline(threading.Thread):
                 ))
             if self.rumours:
                 self.trackers.append(RumoursTracker(
-                    RumoursDetector.for_client(w, h), self.rumours, clock=time.perf_counter_ns,
+                    RumoursDetector.for_client(w, h), self.rumours, WorldMapDetector(w, h),
+                    clock=time.perf_counter_ns,
                 ))
         self.on_game_rect(client)
 
@@ -181,9 +182,13 @@ class Pipeline(threading.Thread):
             opened = [t for t in self.trackers if t.is_open]
             full = not opened and now >= next_full
             active = opened or [t for t in self.trackers if full or not isinstance(t, (SeerTracker, RumoursTracker))]
+            on_map = [] if opened else [t for t in self.trackers if isinstance(t, RumoursTracker) and t.map_open]
+            if on_map:
+                active = on_map + [t for t in active if full and t not in on_map]
             if full:
                 next_full = now + FULL_SEARCH_S
-            region = self._region(active, full)
+            search = full or bool(on_map)
+            region = self._region(active, search)
             t_grab = time.perf_counter_ns()
             try:
                 frame = self.capture.grab(region)
@@ -204,14 +209,12 @@ class Pipeline(threading.Thread):
                     waiting = was_open and (
                         self.prices() is not tracker.book or not getattr(tracker, "settled", True))
                 if frame is not None or waiting:
-                    self._update(tracker, full, t_grab, t_frame)
+                    self._update(tracker, search, t_grab, t_frame)
                 if tracker.is_open:
                     break
-                if was_open and isinstance(tracker, RumoursTracker):
-                    next_full = 0.0
             if full and self.wealth and not any(t.is_open for t in active):
                 self.wealth.update(self.canvas)
-            hz = self.settings.poll_open_hz if any(t.is_open for t in active) else self.settings.poll_idle_hz
+            hz = self.settings.poll_open_hz if on_map or any(t.is_open for t in active) else self.settings.poll_idle_hz
             delay = 1.0 / hz - (time.perf_counter() - now)
             if delay > 0:
                 self._stopping.wait(delay)

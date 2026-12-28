@@ -227,7 +227,8 @@ match their real pictures. Replace the two pictures when a real screenshot turns
 each of the `sources` says, in the same order, and `tier` is the median. Change `tier` to disagree with it.
 
 - **Finding the panel.** It can be anywhere on the world map, so both ends of its title bar are searched for on the
-  whole screen twice a second. While it is open, only the area around it is checked.
+  whole screen: 30 times a second while the gilded World banner is visible at the top, otherwise twice a second.
+  While the panel is open, only the area around it is checked.
 - **Reading.** The handwritten font of the game is not available, so each line is compared with the same rumour
   written in similar free fonts, word by word. `python scripts/build_rumours.py` rebuilds these samples in
   `shapes.npz` and prints how well a font it has not seen is read. Run it after changing a text.
