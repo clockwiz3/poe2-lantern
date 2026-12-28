@@ -10,17 +10,17 @@ from PIL import Image, ImageDraw, ImageFont
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from ritual.detect.rumours import (LANGUAGES, MIN_LEAD, MIN_SCORE, Samples, body, load_rumours, shape,
-                                   words_of)
+from ritual.detect.rumours import (LANGUAGES, Samples, body, load_rumours, pick, shape, words_of)
 from ritual.paths import RUMOUR_DIR
 
 FONTS = {
     "en": ["Merienda", "Schoolbell", "Delicious Handrawn", "Caveat Brush", "Neucha", "Sriracha", "Handlee",
            "Caveat", "Marck Script", "Kalam", "Playpen Sans", "Shantell Sans", "Itim", "Gochi Hand",
            "Mansalva", "Patrick Hand", "Nanum Pen Script", "Mali", "Shadows Into Light", "Covered By Your Grace"],
-    "ru": ["Caveat", "Neucha", "Marck Script", "Bad Script", "Pangolin", "Merienda", "Klee One", "Mansalva",
-           "Playpen Sans", "Shantell Sans", "Balsamiq Sans", "Yomogi", "Zen Kurenaido", "Kelly Slab", "Underdog",
-           "Amatic SC"],
+    "ru": ["Caveat", "Neucha", "Marck Script", "Bad Script", "Pangolin", "Klee One", "Playpen Sans", "Shantell Sans",
+           "Balsamiq Sans", "Yomogi", "Zen Kurenaido", "Kelly Slab", "Underdog", "Hachi Maru Pop", "Andika",
+           "Comfortaa", "Philosopher", "Alegreya", "Bellota", "Rubik", "Fira Sans Condensed",
+           "Sofia Sans Extra Condensed"],
 }
 LINE_HEIGHT = 30
 
@@ -29,6 +29,11 @@ def download(name: str, letters: str) -> bytes:
     query = urllib.parse.urlencode({"family": name, "text": letters})
     css = urllib.request.urlopen(f"https://fonts.googleapis.com/css?{query}").read().decode()
     return urllib.request.urlopen(css.split("url(")[1].split(")")[0]).read()
+
+
+def lacks_letters(font: ImageFont.FreeTypeFont, letters: str) -> bool:
+    missing = bytes(font.getmask("\uffff"))
+    return any(bytes(font.getmask(c)) == missing for c in letters if c != " ")
 
 
 def write(font: ImageFont.FreeTypeFont, text: str) -> np.ndarray:
@@ -53,11 +58,9 @@ def self_test(language: str, masks: dict, shapes: dict) -> None:
     for font in masks:
         others = {t: samples([s for f, s in shapes[t].items() if f != font], t) for t in texts}
         for text in texts:
-            (first, best), (second, _) = sorted(
-                ((others[t].score(masks[font][text]), t) for t in texts), reverse=True)[:2]
-            if first >= MIN_SCORE and first - second >= MIN_LEAD:
-                right += best == text
-                wrong += best != text
+            best = pick(sorted(((others[t].score(masks[font][text]), t) for t in texts), reverse=True))
+            right += best == text
+            wrong += best not in (text, None)
     total = len(masks) * len(texts)
     print(f"{language}: a font left out is read right {right}, wrong {wrong}, not sure {total - right - wrong}")
 
@@ -70,6 +73,8 @@ def main() -> None:
         masks, shapes = {}, {t: {} for t in texts}
         for name in FONTS[language]:
             font = ImageFont.truetype(io.BytesIO(download(name, letters)), 60)
+            if lacks_letters(font, letters):
+                raise SystemExit(f"{name} has no letters for {language}")
             written = {t: write(font, t) for t in texts}
             found = {t: shape(m, words_of(t)) for t, m in written.items()}
             if any(s is None for s in found.values()):

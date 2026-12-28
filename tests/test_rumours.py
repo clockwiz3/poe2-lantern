@@ -5,8 +5,8 @@ import pytest
 
 cv2 = pytest.importorskip("cv2")
 
-from ritual.detect.rumours import (PanelLocation, RumourReader, RumoursDetector, WorldMapDetector, load_rumours,
-                                   panel_lines)
+from ritual.detect.rumours import (PanelLocation, RumourReader, RumoursDetector, WorldMapDetector, difference,
+                                   load_rumours, panel_lines, pick)
 from ritual.rumours import RumoursTracker
 
 FIX = Path(__file__).parent / "fixtures"
@@ -157,6 +157,14 @@ def test_the_panel_is_searched_for_all_the_time_on_the_world_map(monkeypatch):
     finally:
         p.stop()
         p.join(2)
+
+
+def test_a_shared_word_does_not_count_against_a_rumour():
+    fallen, drinker = "Упавшие звёзды...", "Пьющий звёзды..."
+    assert difference(fallen, drinker) == pytest.approx(7 / 13)
+    assert difference(fallen, "Сульфит!") == 1
+    assert pick([(0.8, fallen), (0.75, drinker)]) == fallen
+    assert pick([(0.8, fallen), (0.75, "Почти рай.")]) is None
 
 
 def test_the_list_is_complete():

@@ -213,6 +213,19 @@ def words_of(text: str) -> list[int]:
     return [len(w) for w in text.rstrip(".").split()]
 
 
+def difference(a: str, b: str) -> float:
+    one, two = (t.rstrip(".").split() for t in (a, b))
+    if len(one) != len(two):
+        return 1.0
+    shared = sum(len(x) for x, y in zip(one, two) if x == y)
+    return 1 - shared / max(sum(map(len, one)), sum(map(len, two)))
+
+
+def pick(ranked: list[tuple[float, str]]) -> str | None:
+    (first, text), (second, other) = ranked[:2]
+    return text if first >= MIN_SCORE and first - second >= MIN_LEAD * difference(text, other) else None
+
+
 def shape(mask: np.ndarray, words: list[int]) -> Shape | None:
     columns = np.where((mask > 0.5).any(0))[0]
     gaps = np.diff(columns)
@@ -324,5 +337,4 @@ class RumourReader:
         return sorted(ranked, reverse=True)
 
     def _sure(self, ranked: list[tuple[float, str]], language: str) -> Rumour | None:
-        (first, text), (second, _) = ranked[:2]
-        return self.by_text[language, text] if first >= MIN_SCORE and first - second >= MIN_LEAD else None
+        return self.by_text.get((language, pick(ranked)))
