@@ -23,17 +23,12 @@ def emit(event: str, **data) -> None:
         sys.stdout.flush()
 
 
-def listen(commands: dict[str, Callable[..., None]], on_eof: Callable[[], None]) -> None:
+def listen(commands: dict[str, Callable[[], None]], on_eof: Callable[[], None]) -> None:
     def loop():
         for line in sys.stdin:
-            name, _, data = line.strip().partition(" ")
-            action = commands.get(name)
-            if not action:
-                continue
-            try:
-                action(*([json.loads(data)] if data else []))
-            except (ValueError, TypeError) as exc:
-                print(f"Bad command {name}: {exc}", file=sys.stderr, flush=True)
+            action = commands.get(line.strip())
+            if action:
+                action()
         on_eof()
 
     threading.Thread(target=loop, name="commands", daemon=True).start()

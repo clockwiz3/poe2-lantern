@@ -31,15 +31,6 @@ name of the boss if there is one. The tiers come from five public tier lists and
 are an opinion, not a price. Stardrinker shows **Uhtred** instead of a letter: he is worth it only for the Depleted
 Mana Rune, which becomes Runeseeker's Call.
 
-It also plans the explosives. Open the big map, press **F7**, and the Route page shows a picture of the map with
-numbered spots for the explosives.
-
-- Click a remnant to blow it up first, last, always or never; the rest are taken if there are enough explosives
-- Walls count: the wire goes around them, and the blast does not pass through
-- Place the first explosive as far as the game allows and press F7 again, so the range is exact
-- You place every explosive yourself, Lantern only draws the plan in its own window
-- Walls are easier to read with bright map lines, see *Map Transparency* in the game options
-
 **Nameless Seer** in Moment of Zen: every unique on offer gets its price, and the dearest one is outlined.
 
 **Session**, on the first page of the launcher: maps you ran, how long each one took, time in the hideout, deaths
@@ -85,8 +76,8 @@ a screenshot of the window.
 
 ## Privacy
 
-Lantern has no accounts, ads or statistics. Screenshots are read in memory and never leave your computer. Only the
-last map picture for the explosives route is saved, in `overlay\cache`, and the log is kept there too.
+Lantern has no accounts, ads or statistics. Screenshots are read in memory and never leave your computer, and the
+log is kept only there.
 For the session page Lantern reads `Client.txt`, the game's own log: areas, deaths and who joined you. That file also holds your chat,
 which Lantern skips. Nothing from it is saved or sent. Gold and currency counts of the session are kept in `overlay\cache`.
 Lantern connects to:

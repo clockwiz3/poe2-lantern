@@ -11,8 +11,6 @@ export const CONFIG_FILE = join(DATA_DIR, 'config.yaml')
 export const ICON_DIR = join(DATA_DIR, 'data', 'icons')
 export const PRICES_FILE = join(DATA_DIR, 'cache', 'prices.json')
 
-export const ROUTE_IMAGE = join(DATA_DIR, 'cache', 'route.jpg')
-
 export const WEALTH_FILE = join(DATA_DIR, 'cache', 'wealth.json')
 
 export const CONFIG_EXAMPLE = app.isPackaged

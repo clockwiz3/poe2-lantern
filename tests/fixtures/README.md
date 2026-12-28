@@ -22,9 +22,9 @@ not covered by the licence of the code. Hide chat and player names before adding
 | stash_currency_1440p.png | Currency tab and the inventory with gold; the world and the chat between them are black |
 | stash_currency_other_1440p.png | Currency tab with another skin and items in the free slots, crop |
 | gold/1440p.png, gold/1080p.png | Gold under the inventory, crops; the second is a real 1920x1080 screen |
-| route/map_1440p.png | Big map with bright lines, before any explosive; the chat line over its left edge is blacked out |
-| route/before_1440p.png | Big map with the default Map Transparency |
-| route/placed_1440p.png | The same map from another spot with three explosives placed; the red lines were drawn by hand |
+| big_map/map_1440p.png | Big map with bright lines, before any explosive; the chat line over its left edge is blacked out |
+| big_map/before_1440p.png | Big map with the default Map Transparency |
+| big_map/placed_1440p.png | The same map from another spot with three explosives placed; the red lines were drawn by hand |
 | rumours_two_1440p.png | Uncharted Waters panel with two rumours, cropped to the panel |
 | rumours_three_1440p.png | World map with three rumours; the chat and the bottom of the screen are blacked out |
 | options_ui.png | Game UI options (no global UI scale slider) |

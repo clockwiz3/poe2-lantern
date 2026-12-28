@@ -100,40 +100,11 @@ def test_prices_arriving_on_a_still_screen():
         p.join(2)
 
 
-def test_snapshot_of_a_still_screen():
-    import ritual.pipeline as pl
-    from ritual.capture.replay import ReplayCapture
-    from ritual.detect.items import ItemRecognizer
-
-    screen = ReplayCapture(FIX / "closed_fullscreen_1440p.png")
-    frames, got, windows = [], threading.Event(), [None]
-
-    def on_snapshot(frame):
-        frames.append(frame)
-        got.set()
-
-    p = pl.Pipeline(Settings(), screen, ItemRecognizer(), lambda: None, lambda *a: None, lambda rect: None,
-                    find_window=lambda title: windows[0], on_snapshot=on_snapshot)
-    p.start()
-    try:
-        p.request_snapshot()
-        assert got.wait(3) and frames == [None]
-        got.clear()
-        windows[0] = screen.find_window("")
-        time.sleep(1.5)
-        p.request_snapshot()
-        assert got.wait(3)
-        assert (frames[1] == screen.image).all()
-    finally:
-        p.stop()
-        p.join(2)
-
-
 class Desk:
     def __init__(self, game, video):
         self.game, self.video = game, video
         self.on_top = False
-        self.snapshots, self.gold, self.labels, self.reports = [], [], [], []
+        self.gold, self.labels, self.reports = [], [], []
 
     def grab(self, region):
         x0, y0, x1, y1 = region
@@ -154,7 +125,6 @@ class Desk:
             lambda hl, rec: self.labels.append([x.label for x in hl]), lambda rect: None,
             on_report=lambda reason, rep, rec: self.reports.append(reason),
             find_window=lambda title: GameWindow(1, title, (0, 0, w, h)),
-            on_snapshot=self.snapshots.append,
             wealth=WealthWatcher(items, self.gold.append, lambda *a: None),
             in_sight=lambda game: not self.on_top,
         )
@@ -176,9 +146,6 @@ def test_a_video_over_the_game_is_not_read():
     p.start()
     try:
         time.sleep(2)
-        p.request_snapshot()
-        wait_for(lambda: desk.snapshots)
-        assert desk.snapshots == [None]
         assert (desk.labels, desk.reports, desk.gold) == ([], [], [])
         desk.game, desk.on_top = opened, False
         wait_for(lambda: desk.labels)

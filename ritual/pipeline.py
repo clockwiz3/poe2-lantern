@@ -27,7 +27,6 @@ from .wealth import WealthWatcher
 
 FULL_SEARCH_S = 0.5
 WINDOW_LOOKUP_S = 1.0
-SNAPSHOT_WAIT_S = 0.3
 RETURN_S = 0.3
 CLOSE_TRIES = 10
 
@@ -57,7 +56,6 @@ class Pipeline(threading.Thread):
         on_report: Callable[[str, list, dict], None] | None = None,
         find_window: Callable[[str], GameWindow | None] | None = None,
         on_combinations: Callable[[str, list[dict], dict], None] | None = None,
-        on_snapshot: Callable[[np.ndarray | None], None] | None = None,
         wealth: WealthWatcher | None = None,
         in_sight: Callable[[GameWindow], bool] | None = None,
     ):
@@ -76,9 +74,7 @@ class Pipeline(threading.Thread):
         self.recipes = RecipeBook.load() if settings.expedition else None
         self.find_window = find_window or find_game_window
         self.in_sight = in_sight or (is_in_sight if find_window is None else lambda game: True)
-        self.on_snapshot = on_snapshot
         self.wealth = wealth
-        self._snapshot_wanted = threading.Event()
         self._stopping = threading.Event()
         self._capture_failed = False
         self.client: tuple[int, int, int, int] | None = None
@@ -89,9 +85,6 @@ class Pipeline(threading.Thread):
 
     def stop(self) -> None:
         self._stopping.set()
-
-    def request_snapshot(self) -> None:
-        self._snapshot_wanted.set()
 
     @property
     def game_hwnd(self) -> int | None:
@@ -108,29 +101,6 @@ class Pipeline(threading.Thread):
                 self._update(tracker, True, now, now)
         if self.wealth:
             self.wealth.update(self.canvas)
-
-    def _take_snapshot(self) -> None:
-        self._snapshot_wanted.clear()
-        frame = None
-        if self.client and not self.hidden:
-            until = time.perf_counter() + SNAPSHOT_WAIT_S
-            while frame is None and time.perf_counter() < until:
-                try:
-                    frame = self.capture.grab(self.client)
-                except Exception as exc:
-                    console.info(f"Screen capture failed ({self.capture.name}): {exc!r}")
-                    break
-                if frame is not None and not self.in_sight(self.game):
-                    frame = None
-                    break
-                if frame is None:
-                    self._stopping.wait(0.02)
-            if frame is not None:
-                self.canvas[:frame.shape[0], :frame.shape[1]] = frame
-            elif self.canvas is not None and self.canvas.any():
-                frame = self.canvas
-        if self.on_snapshot:
-            self.on_snapshot(None if frame is None else frame.copy())
 
     def _new_game_rect(self, client) -> None:
         self.client = client
@@ -207,13 +177,11 @@ class Pipeline(threading.Thread):
                     self.hidden = True
                     if self.trackers:
                         self._look_away()
-            if self._snapshot_wanted.is_set():
-                self._take_snapshot()
             if not self.trackers:
-                self._snapshot_wanted.wait(WINDOW_LOOKUP_S)
+                self._stopping.wait(WINDOW_LOOKUP_S)
                 continue
             if self.hidden:
-                self._snapshot_wanted.wait(1.0 / self.settings.poll_idle_hz)
+                self._stopping.wait(1.0 / self.settings.poll_idle_hz)
                 continue
 
             opened = [t for t in self.trackers if t.is_open]
