@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import type { TabCheck, WealthState } from '../src/shared/types'
-import { addGold, addTab, goldChange, tabChange } from '../src/shared/wealth'
+import { addGold, addTab, goldChange, history, tabChange } from '../src/shared/wealth'
 
 const empty: WealthState = { gold: [], currency: [] }
 const price = (name: string) => ({ 'Divine Orb': 1, 'Exalted Orb': 0.01 })[name] ?? 0
@@ -10,7 +10,7 @@ const addTabs = (checks: TabCheck[], start: number | null = 100) => checks.reduc
 test('gold: the first and the latest check of the session are compared', () => {
   let s = empty
   for (const [time, amount] of [[50, 1], [110, 1000], [120, 500], [130, 1700]]) s = addGold(s, { time, amount }, 100)
-  expect(s.gold.map((c) => c.time)).toEqual([110, 130])
+  expect(s.gold.map((c) => c.time)).toEqual([110, 120, 130])
   expect(goldChange(s.gold, 100)).toEqual({ time: 130, now: 1700, change: 700 })
   expect(goldChange(s.gold, 125)).toEqual({ time: 130, now: 1700, change: null })
   expect(goldChange(s.gold, 200)).toBeNull()
@@ -28,15 +28,49 @@ test('stash: both checks are valued at the same prices', () => {
   const c = tabChange(s.currency, 100, price)!
   expect(c.now).toBeCloseTo(5.5)
   expect(c.change).toBeCloseTo(2.5)
-  expect(c.items.map((i) => [i.name, i.count])).toEqual([['Divine Orb', 3], ['Exalted Orb', -50], ['Orb of Chance', -1]])
+  expect(history(s, 100, price)[0].items.map((i) => [i.name, i.count])).toEqual([['Divine Orb', 3], ['Exalted Orb', -50], ['Orb of Chance', -1]])
 })
 
 test('a slot that could not be read is not a loss', () => {
   const s = addTabs([tab(110, { 'Divine Orb': 2 }), tab(120, {}, ['Divine Orb'])])
-  expect(tabChange(s.currency, 100, price)).toMatchObject({ now: 2, change: 0, items: [] })
+  expect(tabChange(s.currency, 100, price)).toMatchObject({ now: 2, change: null })
+  expect(history(s, 100, price)).toEqual([])
 })
 
 test('a slot missed by the first check counts from the next one', () => {
   const s = addTabs([tab(110, {}, ['Divine Orb']), tab(120, { 'Divine Orb': 9 }), tab(130, { 'Divine Orb': 10 })])
   expect(tabChange(s.currency, 100, price)).toMatchObject({ now: 10, change: 1 })
+})
+
+const min = 60_000
+const story = (gold: [number, number][], tabs: TabCheck[]) =>
+  history(gold.reduce((s, [time, amount]) => addGold(s, { time, amount }, 0), tabs.reduce((s, c) => addTab(s, c, 0), empty)), 0, price)
+
+test('history: one stash visit is one row, the latest first', () => {
+  const rows = story(
+    [[min, 100], [20 * min, 150], [60 * min, 90]],
+    [tab(min, { 'Divine Orb': 5 }), tab(20.5 * min, { 'Divine Orb': 7 }), tab(21 * min, { 'Divine Orb': 7, 'Exalted Orb': 10 }), tab(40 * min, { 'Exalted Orb': 10 })],
+  )
+  expect(rows.map((r) => [r.time / min, r.gold, r.items.map((i) => i.count)])).toEqual([
+    [60, -60, []],
+    [40, 0, [-7]],
+    [21, 50, [2, 10]],
+  ])
+  expect(rows[2].div).toBeCloseTo(2.1)
+})
+
+test('history: something taken and put back in one visit leaves no row', () => {
+  expect(story([], [tab(min, { 'Divine Orb': 5 }), tab(9 * min, {}), tab(10 * min, { 'Divine Orb': 5 })])).toEqual([])
+})
+
+test('history: gold picked up between stash visits stays in one row', () => {
+  const rows = story([[min, 100], [10 * min, 150], [20 * min, 170], [30 * min, 50]], [])
+  expect(rows.map((r) => r.gold)).toEqual([-120, 70])
+})
+
+test('a long session keeps its first check', () => {
+  let s = empty
+  for (let i = 0; i < 1000; i++) s = addGold(s, { time: i, amount: i }, 0)
+  expect(s.gold.length).toBe(300)
+  expect(goldChange(s.gold, 0)?.change).toBe(999)
 })

@@ -180,7 +180,7 @@ start only the last 16 MB are read, about a week of play.
 ## Gold and stash
 
 `detect/stash.py` reads the gold under the inventory and the currency tab, `wealth.py` decides when to send them,
-`launcher/src/shared/wealth.ts` compares the first and the latest check of the session.
+`launcher/src/shared/wealth.ts` keeps the checks of the session and turns them into the history on the overview.
 
 - **Place.** Both panels stick to the sides of the screen and scale with its height, so nothing is searched for.
   The tab counts as open when most of its slots hold the pictures they should. This works with any stash skin.
@@ -191,7 +191,10 @@ start only the last 16 MB are read, about a week of play.
 - **Numbers.** An unclear digit makes the whole number unread, never a guess. Below 1008 pixels of height the
   tab is not read, because digits get lost there. Stacks of 1000 and more have not been seen on a screenshot yet.
 - **Two equal reads.** Values are sent only when two checks half a second apart agree.
-- **Prices.** Both checks use current prices, so a price change does not look like profit.
+- **History.** A check is kept only if something changed. Changes less than two minutes apart are one stash visit and
+  one row, so an orb taken and put back leaves nothing. Gold picked up between visits is one row too. The totals
+  compare the first and the latest check.
+- **Prices.** All rows use current prices, so a price change does not look like profit.
 - **Limits.** Two currency tabs, or another league in the same session, are taken for the same tab.
 
 Digits for stacks and gold are in `data/anchors/digits_*.png`, ten equal cells from 0 to 9.
