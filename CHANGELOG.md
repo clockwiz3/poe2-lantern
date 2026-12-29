@@ -1,6 +1,6 @@
 # Changelog
 
-## Next
+## 0.4.0
 
 - Lantern reads the screen only while the game is in sight. A video or a stream over the game no longer gets into the
   history, the log or the outlines
