@@ -18,6 +18,7 @@ WDA_EXCLUDEFROMCAPTURE = 0x00000011
 HWND_TOPMOST = -1
 SWP_KEEP = 0x0001 | 0x0002 | 0x0010 | 0x0200
 GW_HWNDPREV = 3
+NOT_FULLSCREEN = "NonRudeHWND"
 
 
 class OverlayWindow(QWidget):
@@ -52,6 +53,16 @@ class OverlayWindow(QWidget):
         user32.SetWindowLongW(hwnd, GWL_EXSTYLE, style)
         if self.exclude_from_capture and not user32.SetWindowDisplayAffinity(hwnd, WDA_EXCLUDEFROMCAPTURE):
             print("warning: could not exclude the overlay from capture", file=sys.stderr)
+        self._keep_taskbar()
+
+    def _keep_taskbar(self) -> None:
+        import ctypes
+        from ctypes import wintypes
+
+        set_prop = ctypes.windll.user32.SetPropW
+        set_prop.argtypes = (wintypes.HWND, wintypes.LPCWSTR, wintypes.HANDLE)
+        if not set_prop(int(self.winId()), NOT_FULLSCREEN, 1):
+            print("warning: the overlay may hide the taskbar", file=sys.stderr)
 
     @Slot(object)
     def follow_game(self, client: tuple[int, int, int, int]) -> None:
