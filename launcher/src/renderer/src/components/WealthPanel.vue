@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { goldChange, history, itemChange, tabChange } from '../../../shared/wealth'
+import { type Entry, goldChange, history, itemChange, tabChange } from '../../../shared/wealth'
 import { t } from '../i18n'
 import { priceLabel } from '../money'
 import { config, divs, engine, icons, prefs, wealth } from '../store'
@@ -30,7 +30,8 @@ const totals = computed(() => {
 const rows = computed(() => history(wealth.value, props.start, price))
 const all = ref(false)
 const shown = computed(() => (all.value ? rows.value : rows.value.slice(0, ROWS)))
-const open = ref<number | null>(null)
+const open = ref('')
+const id = (r: Entry) => `${r.time} ${r.gain}`
 const hint = computed(() => {
   if (!totals.value.length) return t.value.session.wealthEmpty
   return rows.value.length ? t.value.session.wealthNote : t.value.session.wealthOnce
@@ -61,11 +62,11 @@ const hint = computed(() => {
           <span class="sum">{{ t.session.columns.currency }}</span>
           <span class="sum">{{ t.session.columns.gold }}</span>
         </div>
-        <template v-for="r in shown" :key="r.time">
+        <template v-for="r in shown" :key="id(r)">
           <button
             class="row"
-            :aria-expanded="open === r.time"
-            @click="open = open === r.time ? null : r.time"
+            :aria-expanded="open === id(r)"
+            @click="open = open === id(r) ? '' : id(r)"
           >
             <span class="time">{{ hhmm(r.time) }}</span>
             <span class="what">
@@ -79,7 +80,7 @@ const hint = computed(() => {
             <span class="sum total" :class="tone(r.div)">{{ signed(r.div, money) }}</span>
             <span class="sum">{{ r.gold ? signed(r.gold, number) : '' }}</span>
           </button>
-          <template v-if="open === r.time">
+          <template v-if="open === id(r)">
             <div v-for="i in r.items" :key="i.name" class="row detail">
               <span class="time" />
               <span class="what">

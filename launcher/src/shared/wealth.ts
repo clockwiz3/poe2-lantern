@@ -60,6 +60,7 @@ export interface ItemChange {
 
 export interface Entry {
   time: number
+  gain: boolean
   gold: number
   div: number
   items: ItemChange[]
@@ -98,11 +99,39 @@ interface Step {
   items: { name: string; count: number }[]
 }
 
-function merge(a: Step, b: Step): Step {
-  const total = new Map(a.items.map((i) => [i.name, i.count]))
-  for (const i of b.items) total.set(i.name, (total.get(i.name) ?? 0) + i.count)
-  const items = [...total].map(([name, count]) => ({ name, count })).filter((i) => i.count)
-  return { time: b.time, gold: a.gold + b.gold, items }
+interface Side {
+  time: number
+  items: Map<string, number>
+}
+
+interface Visit {
+  last: number
+  gold: number
+  added: Side
+  taken: Side
+}
+
+function apply(visit: Visit, step: Step): void {
+  const { added, taken } = visit
+  visit.last = step.time
+  visit.gold += step.gold
+  for (const { name, count } of step.items) {
+    if (count > 0 && taken.items.get(name) === count) {
+      taken.items.delete(name)
+      continue
+    }
+    const side = count > 0 ? added : taken
+    side.items.set(name, (side.items.get(name) ?? 0) + Math.abs(count))
+    side.time = step.time
+  }
+}
+
+function row(side: Side, gain: boolean, price: Price): Entry {
+  const items = [...side.items]
+    .map(([name, count]) => ({ name, count: gain ? count : -count }))
+    .map((i) => ({ ...i, div: i.count * price(i.name) }))
+    .sort((a, b) => Math.abs(b.div) - Math.abs(a.div))
+  return { time: side.time, gain, gold: 0, div: items.reduce((sum, i) => sum + i.div, 0), items }
 }
 
 export function history(s: WealthState, start: number, price: Price): Entry[] {
@@ -112,22 +141,25 @@ export function history(s: WealthState, start: number, price: Price): Entry[] {
     ...gold.slice(1).map((c, i) => ({ time: c.time, gold: c.amount - gold[i].amount, items: [] })),
     ...tabs.slice(1).map((c, i) => ({ time: c.time, gold: 0, items: counts(tabs[i], c) })),
   ]
-  const visits: Step[] = []
-  for (const step of steps.filter((s) => s.gold || s.items.length).sort((a, b) => a.time - b.time)) {
-    const last = visits.at(-1)
-    if (last && step.time - last.time <= VISIT_MS) visits[visits.length - 1] = merge(last, step)
-    else visits.push(step)
+  const visits: Visit[] = []
+  for (const step of steps.filter((step) => step.gold || step.items.length).sort((a, b) => a.time - b.time)) {
+    let visit = visits.at(-1)
+    if (!visit || step.time - visit.last > VISIT_MS) {
+      visit = { last: step.time, gold: 0, added: { time: 0, items: new Map() }, taken: { time: 0, items: new Map() } }
+      visits.push(visit)
+    }
+    apply(visit, step)
   }
-  const rows: Step[] = []
+  const rows: Entry[] = []
   let carried = 0
-  for (const visit of visits) {
-    carried += visit.gold
-    if (!visit.items.length) continue
-    rows.push({ ...visit, gold: carried })
+  for (const { gold, added, taken } of visits) {
+    carried += gold
+    const sides = [row(taken, false, price), row(added, true, price)].filter((r) => r.items.length)
+    if (!sides.length) continue
+    const target = sides.find((r) => r.gain === carried > 0) ?? sides[0]
+    target.gold = carried
     carried = 0
+    rows.push(...sides.sort((a, b) => a.time - b.time))
   }
-  return rows.reverse().map((row) => {
-    const items = row.items.map((i) => ({ ...i, div: i.count * price(i.name) })).sort((a, b) => Math.abs(b.div) - Math.abs(a.div))
-    return { time: row.time, gold: row.gold, div: items.reduce((sum, i) => sum + i.div, 0), items }
-  })
+  return rows.reverse()
 }
